@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useMemo } from "react";
 import { Play, RotateCcw } from "lucide-react";
-import LiquidGlass from "@/components/labs/LiquidGlass";
+import { Panel, Segments, Stage } from "@/components/labs/kit";
 import {
   type Sport,
   type Scenario,
@@ -25,9 +25,9 @@ const LAC_WORD: Record<LactateLevel, string> = { low: "low", med: "moderate", hi
 const REC = 300; // recovery window, sim seconds
 
 const ENGINES = [
-  { key: "phos" as const, name: "Phosphagen", sub: "ATP-PC", col: "#F0531C", state: "reserve" },
-  { key: "glyc" as const, name: "Glycolytic", sub: "anaerobic", col: "#D97706", state: "reserve" },
-  { key: "aero" as const, name: "Aerobic", sub: "oxidative", col: "#0D9488", state: "online" },
+  { key: "phos" as const, name: "Phosphagen", sub: "ATP-PC", col: "#ff8a5c", ink: "#b13a0c", state: "left in the tank" },
+  { key: "glyc" as const, name: "Glycolytic", sub: "anaerobic", col: "#ffc24d", ink: "#8d5200", state: "left in the tank" },
+  { key: "aero" as const, name: "Aerobic", sub: "oxidative", col: "#7fe5c0", ink: "#0c7a50", state: "switched on" },
 ];
 
 interface Sim {
@@ -156,45 +156,6 @@ function dominantLabel(split: { phos: number; glyc: number; aero: number }) {
   return e[0][1] - e[1][1] <= 6 ? `${e[0][0]} and ${e[1][0]}, even` : e[0][0];
 }
 
-// ─── Vertical engine gauge ─────────────────────────────────────────────────────
-
-function Gauge({ engine, level, dominant }: {
-  engine: typeof ENGINES[number]; level: number; dominant: boolean;
-}) {
-  const pct = Math.round(clamp(level, 0, 1) * 100);
-  return (
-    <div className="flex flex-col items-center text-center" style={{ minWidth: 0 }}>
-      <div style={{ height: 22 }}>
-        <span className="text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1"
-          style={{ color: engine.col, opacity: dominant ? 1 : 0, transition: "opacity 0.2s ease" }}>
-          <span className="rounded-full" style={{ width: 6, height: 6, background: engine.col, boxShadow: `0 0 8px ${engine.col}` }} />
-          Carrying
-        </span>
-      </div>
-      <div className="lg-well relative w-full overflow-hidden"
-        style={{
-          height: 156, borderRadius: 14, maxWidth: 78,
-          boxShadow: dominant
-            ? `inset 0 1px 3px rgba(20,30,60,0.2), 0 0 0 2px ${engine.col}, 0 0 22px -4px ${engine.col}`
-            : "inset 0 1px 3px rgba(20,30,60,0.2), inset 0 0 0 1px rgba(255,255,255,0.22)",
-          transition: "box-shadow 0.2s ease",
-        }}>
-        <div className="absolute inset-x-0 bottom-0"
-          style={{
-            height: `${pct}%`,
-            background: `linear-gradient(180deg, ${engine.col}, ${engine.col}bb)`,
-            boxShadow: `0 0 14px ${engine.col}88, inset 0 1px 0 rgba(255,255,255,0.4)`,
-            borderRadius: "8px 8px 0 0", transition: "height 0.1s linear",
-          }} />
-        <span className="absolute inset-x-0 top-2 text-center text-sm font-bold tabular-nums" style={{ color: "var(--ink)" }}>{pct}%</span>
-      </div>
-      <p className="text-sm font-bold mt-2.5" style={{ color: "var(--ink)" }}>{engine.name}</p>
-      <p className="text-[11px] -mt-0.5" style={{ color: engine.col }}>{engine.sub}</p>
-      <p className="text-[10px] uppercase tracking-wider mt-0.5" style={{ color: "var(--ink-faint)" }}>{engine.state}</p>
-    </div>
-  );
-}
-
 // ─── Component ──────────────────────────────────────────────────────────────────
 
 export default function SportEngine({ sport }: { sport: Sport }) {
@@ -234,149 +195,80 @@ export default function SportEngine({ sport }: { sport: Sport }) {
   const fr = readFrame(sim, clock);
   const levels: Record<string, number> = { phos: fr.phos, glyc: fr.glyc, aero: fr.aero };
   const lacPct = Math.round(clamp(fr.lac, 0, 1) * 100);
-  const lacCol = lacPct > 66 ? "#DC2626" : lacPct > 33 ? "#E0892E" : "#D97706";
-
   let status: string;
   if (fr.phase === "ready") status = playing ? "On your marks" : "Ready";
-  else if (fr.phase === "rec") status = `Recovering · ${fmtMMSS(clock - sim.mainLen)}`;
+  else if (fr.phase === "rec") status = `Recovering, ${fmtMMSS(clock - sim.mainLen)}`;
   else if (sim.mode === "intermittent") status = `Burst ${Math.min(fr.burst, sim.nCycles ?? 0)} of ${sim.nCycles}`;
-  else status = `Running · ${fmtMMSS(clock)} of ${fmtMMSS(sim.mainLen)}`;
+  else status = `Running, ${fmtMMSS(clock)} of ${fmtMMSS(sim.mainLen)}`;
 
   const domEngine = ENGINES.find((e) => e.key === fr.dom);
   const nowCarrying = fr.phase === "rec" ? "Recovering" : domEngine ? domEngine.name : "Ready";
-  const nowCol = fr.phase === "rec" ? "var(--ink-soft)" : domEngine ? domEngine.col : "var(--ink-soft)";
+  const count = sport.scenarios.length;
 
   return (
-    <LiquidGlass radius={26} bezel={26} scale={52} style={{ padding: "24px" }}>
-      <p className="hb-kicker" style={{ color: sport.theme }}>{sport.name} · {sport.profileLabel.toLowerCase()}</p>
-      <p className="text-sm mt-2" style={{ color: "var(--ink-soft)", lineHeight: 1.5, maxWidth: "46rem" }}>
-        {sport.mode === "intermittent"
-          ? "Watch the bursts drain your fast engines while the aerobic base holds steady and quietly refills them between efforts."
-          : "Watch one engine hand off to the next as the effort runs, then watch how slowly they come back."}
-      </p>
-
-      {/* Scenario selector */}
-      {sport.scenarios.length > 1 && (
-        <div className="flex flex-wrap gap-2 mt-5">
-          {sport.scenarios.map((s, i) => {
-            const active = i === scIdx;
+    <>
+      <Stage className="engine">
+        {count > 1 && (
+          <div className="engine-pick">
+            <Segments
+              label="Event"
+              value={String(scIdx)}
+              onChange={(i) => setScIdx(Number(i))}
+              options={sport.scenarios.map((s, i) => ({ value: String(i), label: s.label }))}
+            />
+          </div>
+        )}
+        <div className="engine-top">
+          <button type="button" className="button button-glow" onClick={playing ? reset : play}>
+            {playing ? <RotateCcw size={18} aria-hidden="true" /> : <Play size={18} fill="currentColor" aria-hidden="true" />}
+            {playing ? "Start over" : clock > 0 ? "Play again" : "Play"}
+          </button>
+          <p><b className="tabular-nums">{status}</b><span>{fr.phase === "main" ? `${nowCarrying} is carrying the load` : fr.phase === "rec" ? "Refilling" : "Press play to run it"}</span></p>
+        </div>
+        <div className="engine-tanks">
+          {ENGINES.map((engine) => {
+            const level = clamp(levels[engine.key], 0, 1);
             return (
-              <button key={s.label} onClick={() => setScIdx(i)} aria-pressed={active}
-                className="text-sm font-semibold lg-press"
-                style={{
-                  minHeight: "44px", padding: "0 16px", borderRadius: "999px",
-                  background: active ? `linear-gradient(165deg, ${sport.theme}33, rgba(255,255,255,0.45))` : "rgba(255,255,255,0.5)",
-                  color: active ? "var(--ink)" : "var(--ink-soft)",
-                  border: `1px solid ${active ? `${sport.theme}66` : "rgba(255,255,255,0.6)"}`,
-                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.7)",
-                }}>
-                {s.label}
-              </button>
+              <div key={engine.key} className={fr.phase === "main" && fr.dom === engine.key ? "is-on" : ""}>
+                <div className="tank"><i style={{ background: engine.col, transform: `translateY(${(1 - level) * 100}%)` }} /></div>
+                <strong className="round">{Math.round(level * 100)}%</strong>
+                <b>{engine.name}</b>
+                <span>{engine.state}</span>
+              </div>
             );
           })}
-        </div>
-      )}
-
-      <div className="mt-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-7 items-start">
-        {/* gauges + transport */}
-        <div>
-          <div className="flex items-center gap-3 mb-5">
-            <button onClick={playing ? reset : play} aria-label={playing ? "Reset" : "Play"}
-              className="inline-flex items-center justify-center lg-press flex-shrink-0"
-              style={{ width: 52, height: 52, borderRadius: "50%", background: "linear-gradient(165deg, #16384a, #0B1A2B)", color: "#fff", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.2), 0 10px 22px -10px rgba(11,26,43,0.6)" }}>
-              {playing ? <RotateCcw className="w-5 h-5" /> : <Play className="w-5 h-5" style={{ marginLeft: 2 }} />}
-            </button>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-semibold" style={{ color: "var(--ink)" }}>{status}</p>
-                {sim.mode === "intermittent" && fr.phase === "main" && (
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
-                    style={{ color: fr.inWork ? "#fff" : "var(--ink-soft)", background: fr.inWork ? sport.theme : "rgba(11,26,43,0.08)", transition: "background 0.15s ease, color 0.15s ease" }}>
-                    {fr.inWork ? "Burst" : "Rest"}
-                  </span>
-                )}
-              </div>
-              <p className="text-xs" style={{ color: "var(--ink-soft)" }}>
-                Now carrying the load: <span className="font-bold" style={{ color: nowCol }}>{nowCarrying}</span>
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-3 gap-3 sm:gap-5">
-            {ENGINES.map((engine) => (
-              <Gauge key={engine.key} engine={engine} level={levels[engine.key]}
-                dominant={fr.phase === "main" && fr.dom === engine.key} />
-            ))}
-          </div>
-
-          {/* lactate */}
-          <div className="mt-6">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--ink-soft)" }}>Lactate · the burn</span>
-              <span className="text-xs font-bold tabular-nums" style={{ color: lacCol }}>{lacPct}%</span>
-            </div>
-            <div className="lg-well overflow-hidden" style={{ height: 12, borderRadius: 999 }}>
-              <div style={{ height: "100%", width: `${lacPct}%`, background: `linear-gradient(90deg, #D97706, ${lacCol})`, boxShadow: `0 0 12px ${lacCol}88, inset 0 1px 0 rgba(255,255,255,0.4)`, borderRadius: 999, transition: "width 0.1s linear, background 0.3s ease" }} />
-            </div>
-            <p className="text-[11px] mt-1.5" style={{ color: "var(--ink-faint)" }}>
-              Peak for this effort: <span className="font-semibold" style={{ color: lacCol }}>{LAC_WORD[sc.lactate]}</span>. It clears slowly once you stop, faster with easy movement.
-            </p>
-          </div>
-
-          {sim.mode === "intermittent" && (
-            <div className="mt-5 p-3.5" style={{ borderRadius: "16px", background: `${sport.theme}12`, border: `1px solid ${sport.theme}30` }}>
-              <p className="text-sm" style={{ color: "var(--ink)", lineHeight: 1.5 }}>
-                The aerobic base is what refills your sprint tanks between bursts. More endurance is what lets you repeat power late in the game. Work to rest here is about <span className="font-bold">{sc.work}s on, {sc.rest}s off</span>.
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* readout */}
-        <div className="flex flex-col gap-4">
-          <div style={{ padding: "16px 18px", borderRadius: "18px", background: "rgba(255,255,255,0.5)", border: "1px solid rgba(255,255,255,0.6)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.7)" }}>
-            <p className="text-xs font-semibold uppercase tracking-wider mb-3" style={{ color: "var(--ink-soft)" }}>
-              {sc.blendLabel ?? "Energy split"} · {sc.durationLabel}
-            </p>
-            <div className="flex overflow-hidden mb-2.5" style={{ height: 14, borderRadius: 999 }}>
-              {ENGINES.map((eng) => (
-                <div key={eng.key} style={{ width: `${sc.split[eng.key]}%`, background: eng.col, transition: "width 0.4s var(--ease-glass)" }} />
-              ))}
-            </div>
-            <div className="space-y-1">
-              {ENGINES.map((eng) => (
-                <div key={eng.key} className="flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-1.5" style={{ color: "var(--ink-soft)" }}>
-                    <span className="rounded-full" style={{ width: 8, height: 8, background: eng.col }} />{eng.name}
-                  </span>
-                  <span className="font-bold tabular-nums" style={{ color: eng.col }}>{sc.split[eng.key]}%</span>
-                </div>
-              ))}
-            </div>
-            <p className="text-sm mt-3" style={{ color: "var(--ink)" }}>
-              Dominant engine: <span className="font-bold">{dominantLabel(sc.split)}</span>
-            </p>
-          </div>
-
-          <div key={sc.label} style={{ padding: "16px 18px", borderRadius: "18px", background: `linear-gradient(165deg, ${sport.theme}1A, rgba(255,255,255,0.45))`, border: `1px solid ${sport.theme}30`, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.7)", animation: "seFade 0.4s var(--ease-glass)" }}>
-            <p className="text-sm" style={{ color: "var(--ink)", lineHeight: 1.55 }}>{sc.why}</p>
-          </div>
-
-          <div style={{ padding: "14px 16px", borderRadius: "16px", background: "rgba(13,148,136,0.08)", border: "1px solid rgba(13,148,136,0.24)" }}>
-            <p className="text-xs font-semibold uppercase tracking-wider mb-1" style={{ color: "#0B6F65" }}>Why rest matters</p>
-            <p className="text-xs" style={{ color: "var(--ink)", lineHeight: 1.5 }}>
-              Hit play and let it run past the finish. Your phosphagen tank comes back about halfway in 30 seconds and most of the way in 3 to 5 minutes, while lactate takes longer. The next hard effort starts from wherever you let it recover.
-            </p>
+          <div>
+            <div className="tank"><i style={{ background: "#ff7d9c", transform: `translateY(${(1 - clamp(fr.lac, 0, 1)) * 100}%)` }} /></div>
+            <strong className="round">{lacPct}%</strong>
+            <b>Lactate</b>
+            <span>peaks {LAC_WORD[sc.lactate]}</span>
           </div>
         </div>
-      </div>
+      </Stage>
 
-      <div className="mt-6 pt-5 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs" style={{ borderTop: "1px solid var(--hairline)", color: "var(--ink-faint)" }}>
-        <p>{sc.citation}</p>
-        <p>Recovery rates: {RECOVERY_CITATION}</p>
-      </div>
+      <Panel title="Where the energy comes from" note={sc.why} aside={<span className="engine-time">{sc.durationLabel}</span>}>
+        <div className="split" aria-hidden="true">
+          {ENGINES.map((engine) => <i key={engine.key} style={{ flexGrow: sc.split[engine.key], background: engine.col }} />)}
+        </div>
+        <dl className="trio">
+          {ENGINES.map((engine) => (
+            <div key={engine.key}><dd>{engine.name}</dd><dt style={{ color: engine.ink }}>{sc.split[engine.key]}%</dt></div>
+          ))}
+        </dl>
+        <p className="aside engine-main">
+          Main engine: <b>{dominantLabel(sc.split)}</b>.{" "}
+          {sim.mode === "intermittent" && `Work and rest run about ${sc.work} seconds on, ${sc.rest} off. The aerobic engine refills the fast ones in between, which is why endurance helps you sprint late in a game. `}
+          Our estimate, based on how long and how hard the effort is.
+        </p>
+        <p className="sources"><cite>{sc.citation}</cite></p>
+      </Panel>
 
-      <style>{`@keyframes seFade { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }`}</style>
-    </LiquidGlass>
+      <Panel
+        title="Why rest matters"
+        note="Let it play past the finish. Your phosphagen tank comes back about halfway in 30 seconds and most of the way in 3 to 5 minutes. Lactate takes longer. Your next hard effort starts from wherever you let it recover."
+      >
+        <p className="sources"><cite>{RECOVERY_CITATION}</cite></p>
+      </Panel>
+    </>
   );
 }

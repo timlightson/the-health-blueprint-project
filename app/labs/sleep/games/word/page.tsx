@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import Link from "next/link";
-import { ArrowLeft, Lightbulb, RotateCcw } from "lucide-react";
+import { SubHeader } from "@/components/labs/LabChrome";
+import { labVars } from "@/components/labs/labs-meta";
+import { Lightbulb, RotateCcw } from "lucide-react";
 import { WORD_STRANDS_PUZZLES } from "@/lib/word-strands-puzzles";
 import { ENGLISH_WORDS } from "@/lib/word-strands-dict";
 import { playSound } from "@/lib/sleep-sound";
@@ -11,7 +12,7 @@ import { playSound } from "@/lib/sleep-sound";
 
 const C_THEME = "#3B82F6"; // found theme word — blue
 const C_SPAN = "#EAB308"; // found spangram — gold
-const C_SELECT = "#E8E4DC"; // currently selecting — light gray
+const C_SELECT = "var(--canvas-alt)"; // currently selecting — light gray
 const C_AMBER = "#D97706"; // non-theme flash
 const C_HINT = "#CFFAF4"; // hint reveal — light cyan
 
@@ -278,16 +279,16 @@ function StrandsGame({ dateKey }: { dateKey: string }) {
 
   const center = (i: number): [number, number] => [(i % COLS + 0.5) * 100, (Math.floor(i / COLS) + 0.5) * 100];
   const lineCells = flash ?? selection;
-  const lineColor = flash ? C_AMBER : "#9CA3AF";
+  const lineColor = flash ? C_AMBER : "var(--ink-soft)";
   const selectionWord = selection.map(letterAt).join("");
 
   const tileStyle = (i: number): { bg: string; fg: string; border: string } => {
     if (flashSet.has(i)) return { bg: C_AMBER, fg: "#fff", border: C_AMBER };
     const fc = foundColor.get(i);
     if (fc) return { bg: fc, fg: "#fff", border: fc };
-    if (selSet.has(i)) return { bg: C_SELECT, fg: "#001A33", border: "#001A33" };
-    if (hintCells.has(i)) return { bg: C_HINT, fg: "#001A33", border: "#5EEAD4" };
-    return { bg: "#fff", fg: "#001A33", border: "#E5E0D8" };
+    if (selSet.has(i)) return { bg: C_SELECT, fg: "var(--lab-ink)", border: "var(--lab-ink)" };
+    if (hintCells.has(i)) return { bg: C_HINT, fg: "var(--lab-ink)", border: "#5EEAD4" };
+    return { bg: "#fff", fg: "var(--lab-ink)", border: "var(--hairline)" };
   };
 
   return (
@@ -311,7 +312,7 @@ function StrandsGame({ dateKey }: { dateKey: string }) {
       `}</style>
 
       {/* Date */}
-      <p className="text-xs text-center mb-3" style={{ color: "#9CA3AF" }}>
+      <p className="text-xs text-center mb-3" style={{ color: "var(--ink-soft)" }}>
         Today&apos;s puzzle · {dateLabelFromKey(dateKey)}
       </p>
 
@@ -323,7 +324,7 @@ function StrandsGame({ dateKey }: { dateKey: string }) {
         <p className="text-xs font-semibold uppercase tracking-wider mb-0.5" style={{ color: "#3B82F6" }}>
           Today&apos;s theme
         </p>
-        <p className="text-base font-bold" style={{ color: "#001A33" }}>{puzzle.themeClue}</p>
+        <p className="text-base font-bold" style={{ color: "var(--lab-ink)" }}>{puzzle.themeClue}</p>
       </div>
 
       {/* Grid */}
@@ -424,7 +425,7 @@ function StrandsGame({ dateKey }: { dateKey: string }) {
         {won && (
           <div style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
             {Array.from({ length: 18 }, (_, i) => {
-              const colors = [C_THEME, C_SPAN, "#0D9488", "#001A33"];
+              const colors = [C_THEME, C_SPAN, "#0D9488", "var(--lab-ink)"];
               return (
                 <div
                   key={i}
@@ -448,20 +449,20 @@ function StrandsGame({ dateKey }: { dateKey: string }) {
       {/* Selection readout */}
       {selection.length > 0 && !won && (
         <div className="flex items-center justify-center gap-2 mt-3 flex-wrap">
-          <span className="text-sm font-bold tracking-wider" style={{ color: "#001A33" }}>
+          <span className="text-sm font-bold tracking-wider" style={{ color: "var(--lab-ink)" }}>
             {selectionWord || "·"}
           </span>
           <button
             onClick={doSubmit}
             className="text-xs font-semibold rounded"
-            style={{ backgroundColor: "#001A33", color: "#fff", padding: "6px 12px" }}
+            style={{ backgroundColor: "var(--lab-ink)", color: "#fff", padding: "6px 12px" }}
           >
             Submit
           </button>
           <button
             onClick={() => applySel([])}
             className="text-xs font-semibold rounded"
-            style={{ backgroundColor: "#F0EDE6", color: "#4A5568", padding: "6px 12px" }}
+            style={{ backgroundColor: "var(--canvas-alt)", color: "var(--ink-soft)", padding: "6px 12px" }}
           >
             Clear
           </button>
@@ -469,9 +470,9 @@ function StrandsGame({ dateKey }: { dateKey: string }) {
       )}
 
       {/* Progress */}
-      <p className="text-sm text-center mt-4 mb-2" style={{ color: "#4A5568" }}>
-        <strong style={{ color: "#001A33" }}>{progress.found.length}</strong> of{" "}
-        <strong style={{ color: "#001A33" }}>{toFind.length}</strong> theme words found
+      <p className="text-sm text-center mt-4 mb-2" style={{ color: "var(--ink-soft)" }}>
+        <strong style={{ color: "var(--lab-ink)" }}>{progress.found.length}</strong> of{" "}
+        <strong style={{ color: "var(--lab-ink)" }}>{toFind.length}</strong> theme words found
       </p>
       <div className="flex flex-wrap justify-center gap-1.5 mb-4">
         {toFind.map((w) => {
@@ -484,9 +485,9 @@ function StrandsGame({ dateKey }: { dateKey: string }) {
               className="text-xs font-semibold rounded"
               style={{
                 padding: "4px 8px",
-                backgroundColor: got ? `${accent}1A` : "#F0EDE6",
-                color: got ? accent : "#9CA3AF",
-                border: `1px solid ${got ? `${accent}55` : "#E5E0D8"}`,
+                backgroundColor: got ? `${accent}1A` : "var(--canvas-alt)",
+                color: got ? accent : "var(--ink-soft)",
+                border: `1px solid ${got ? `${accent}55` : "var(--hairline)"}`,
                 letterSpacing: got ? "0" : "2px",
               }}
             >
@@ -499,8 +500,8 @@ function StrandsGame({ dateKey }: { dateKey: string }) {
 
       {/* Hints + reset */}
       <div className="flex items-center justify-center gap-2 flex-wrap">
-        <span className="text-sm font-medium" style={{ color: "#4A5568" }}>
-          Hints: <strong style={{ color: "#001A33" }}>{hintsAvailable}</strong>
+        <span className="text-sm font-medium" style={{ color: "var(--ink-soft)" }}>
+          Hints: <strong style={{ color: "var(--lab-ink)" }}>{hintsAvailable}</strong>
         </span>
         <button
           onClick={useHint}
@@ -509,9 +510,9 @@ function StrandsGame({ dateKey }: { dateKey: string }) {
           style={{
             padding: "8px 12px",
             minHeight: "36px",
-            backgroundColor: hintsAvailable > 0 && !won ? "#0D948814" : "#F0EDE6",
-            color: hintsAvailable > 0 && !won ? "#0D9488" : "#9CA3AF",
-            border: `1px solid ${hintsAvailable > 0 && !won ? "#0D948840" : "#E5E0D8"}`,
+            backgroundColor: hintsAvailable > 0 && !won ? "#0D948814" : "var(--canvas-alt)",
+            color: hintsAvailable > 0 && !won ? "#0D9488" : "var(--ink-soft)",
+            border: `1px solid ${hintsAvailable > 0 && !won ? "#0D948840" : "var(--hairline)"}`,
             cursor: hintsAvailable > 0 && !won ? "pointer" : "default",
           }}
         >
@@ -524,16 +525,16 @@ function StrandsGame({ dateKey }: { dateKey: string }) {
           style={{
             padding: "8px 12px",
             minHeight: "36px",
-            backgroundColor: "#F0EDE6",
-            color: "#4A5568",
-            border: "1px solid #E5E0D8",
+            backgroundColor: "var(--canvas-alt)",
+            color: "var(--ink-soft)",
+            border: "1px solid var(--hairline)",
           }}
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Reset puzzle
         </button>
       </div>
-      <p className="text-xs text-center mt-2" style={{ color: "#9CA3AF" }}>
+      <p className="text-xs text-center mt-2" style={{ color: "var(--ink-soft)" }}>
         Find a real word (4+ letters) that isn&apos;t in the theme. 3 of them earns you a hint.
       </p>
 
@@ -546,7 +547,7 @@ function StrandsGame({ dateKey }: { dateKey: string }) {
           <p className="text-sm font-semibold mb-1" style={{ color: C_THEME }}>
             Nice. You found all {toFind.length}, spangram included.
           </p>
-          <p className="text-xs" style={{ color: "#4A5568" }}>
+          <p className="text-xs" style={{ color: "var(--ink-soft)" }}>
             Come back tomorrow for a new puzzle.
           </p>
         </div>
@@ -572,32 +573,14 @@ export default function WordStrandsPage() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: "#F9F7F2" }}>
-      <header
-        className="flex items-center px-6 py-4 border-b flex-shrink-0"
-        style={{ borderColor: "#E5E0D8", backgroundColor: "#F9F7F2" }}
-      >
-        <Link
-          href="/labs/sleep#games"
-          className="flex items-center gap-2 text-sm font-medium"
-          style={{ color: "#4A5568" }}
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back
-        </Link>
-        <div className="flex-1 text-center">
-          <h1 className="font-bold" style={{ color: "#001A33" }}>Word Strands</h1>
-        </div>
-        <span style={{ width: 52 }} />
-      </header>
-
-      <main id="main-content" tabIndex={-1} className="flex-1">
-        <div className="max-w-md mx-auto px-6 py-8">
-          <p className="text-sm text-center mb-6" style={{ color: "#4A5568" }}>
-            Find the theme words. Use every letter. One puzzle a day.
-          </p>
-          {mounted && dateKey && <StrandsGame key={dateKey} dateKey={dateKey} />}
-        </div>
+    <div className="lab" style={labVars("sleep")}>
+      <SubHeader href="/labs/sleep#games" back="Sleep games" name="Word Strands" />
+      <main id="main-content" tabIndex={-1} className="game-page is-word">
+        <header>
+          <h1>Word Strands</h1>
+          <p>Find the theme words. Use every letter. One puzzle a day.</p>
+        </header>
+        {mounted && dateKey && <StrandsGame key={dateKey} dateKey={dateKey} />}
       </main>
     </div>
   );

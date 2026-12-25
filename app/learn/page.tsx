@@ -1,54 +1,42 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowUpRight } from "lucide-react";
-import { SiteNav, SiteFooter } from "@/components/site/SiteChrome";
-import BlueprintArt from "@/components/home/BlueprintArt";
+import { ArrowRight } from "lucide-react";
+import { MotionToggle } from "@/components/home/CoverMotion";
+import { labVars } from "@/components/labs/labs-meta";
+import { SiteFooter, SiteNav } from "@/components/site/SiteChrome";
+import LabObject from "@/components/three/LabObject";
 import { ARTICLES } from "@/lib/articles";
+
 export const metadata: Metadata = {
   title: "Learn · The Health Blueprint",
-  description:
-    "Short, cited explainers on common health questions, each paired with an interactive Blueprint.",
+  description: "Short, sourced answers to questions you actually have. Each one comes with a lab to try it in.",
 };
+
 export default function LearnIndex() {
   return (
-    <div className="editorial-site">
+    <div className="site">
       <SiteNav active="learn" />
-      <main id="main-content" tabIndex={-1} className="page-width learn-main">
-        <div className="section-intro">
-          <h1>
-            Make sense
-            <br />
-            of yourself.
-          </h1>
-          <p>
-            Start with a question. Follow the explanation. Then try the
-            experiment.
-          </p>
-        </div>
-        <div className="learn-list">
-          {ARTICLES.map((a) => (
-            <Link
-              href={`/learn/${a.slug}`}
-              key={a.slug}
-              className="learn-story"
-            >
-              <div className="learn-story-art">
-                <BlueprintArt id={a.lab} />
-              </div>
-              <div>
-                <span className="story-meta">
-                  {a.kind} · {a.minutes} min read
-                </span>
-                <h2>{a.question}</h2>
-                <p>{a.dek}</p>
-                <span className="text-action">
-                  Read the explanation{" "}
-                  <ArrowUpRight size={20} aria-hidden="true" />
-                </span>
-              </div>
-            </Link>
+      <main id="main-content" tabIndex={-1} className="page-width learn">
+        <header className="page-head">
+          <h1>Make sense of yourself.</h1>
+          <p>Start with a question. Get a straight answer in a few minutes. Then go mess with the lab behind it.</p>
+          <MotionToggle />
+        </header>
+        <ul className="stories">
+          {ARTICLES.map((article) => (
+            <li key={article.slug}>
+              <Link href={`/learn/${article.slug}`} className="story" style={labVars(article.lab)} data-object-scope>
+                <div className="story-words">
+                  <span>{article.minutes} min read</span>
+                  <h2>{article.question}</h2>
+                  <p>{article.dek}</p>
+                  <b>Read it <ArrowRight size={19} aria-hidden="true" /></b>
+                </div>
+                <div className="story-object"><LabObject id={article.lab} /></div>
+              </Link>
+            </li>
           ))}
-        </div>
+        </ul>
       </main>
       <SiteFooter />
     </div>

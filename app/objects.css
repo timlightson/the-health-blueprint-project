@@ -1,0 +1,76 @@
+/* ─── 3D objects ─────────────────────────────────────────────────────────────
+   The live canvas fills its container. The still image is the same framing
+   square the 3D camera uses, so the two line up at any size. */
+.lab-object {
+  --still: 1.36;
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  overflow: clip;
+  pointer-events: none;
+}
+.lab-object-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.lab-object.is-live .lab-object-canvas {
+  opacity: 1;
+}
+.lab-object-still {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(min(100cqw, 100cqh) * var(--zoom) * var(--still));
+  max-width: none;
+  height: auto;
+  aspect-ratio: 1;
+  transform: translate(
+    calc(-50% + var(--ox) * 100cqw),
+    calc(-50% + var(--oy) * 100cqh)
+  );
+  transition: opacity 0.25s ease 0.1s;
+}
+.lab-object.is-live .lab-object-still {
+  opacity: 0;
+}
+
+/* Stops the drifting. Sits in the corner of the artwork it controls. */
+.motion-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--ink-soft);
+  background: rgb(18 33 43 / 0.06);
+  transition:
+    transform 0.14s var(--ease-out),
+    background-color 0.16s ease;
+}
+.motion-toggle:active {
+  transform: scale(0.92);
+}
+.motion-toggle.on-dark {
+  color: #fff;
+  background: rgb(255 255 255 / 0.13);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+.motion-toggle.on-tile {
+  color: var(--lab-ink);
+  background: rgb(255 255 255 / 0.42);
+}
+@media (hover: hover) and (pointer: fine) {
+  .motion-toggle:hover {
+    background: rgb(18 33 43 / 0.12);
+  }
+  .motion-toggle.on-dark:hover {
+    background: rgb(255 255 255 / 0.24);
+  }
+  .motion-toggle.on-tile:hover {
+    background: rgb(255 255 255 / 0.7);
+  }
+}

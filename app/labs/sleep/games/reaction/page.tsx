@@ -84,13 +84,13 @@ function ReactionGame({ difficulty, finish }: GameApi) {
   };
 
   const circleColor =
-    phase === "ready" ? "#0D9488" : red ? "#DC2626" : phase === "waiting" ? "#D1D5DB" : "#F0EDE6";
+    phase === "ready" ? "#0D9488" : red ? "#DC2626" : phase === "waiting" ? "#D1D5DB" : "var(--canvas-alt)";
   const circleText =
     phase === "idle" ? "Start" : phase === "ready" ? "TAP" : red ? "not yet" : "wait…";
 
   return (
-    <div className="rounded p-6" style={{ backgroundColor: "#fff", border: "1px solid #E5E0D8" }}>
-      <div className="flex justify-between text-xs mb-4" style={{ color: "#9CA3AF" }}>
+    <div className="game-board">
+      <div className="flex justify-between text-xs mb-4" style={{ color: "var(--ink-soft)" }}>
         <span>
           Round {Math.min(attempts.length + 1, cfg.rounds)} of {cfg.rounds}
         </span>
@@ -107,7 +107,7 @@ function ReactionGame({ difficulty, finish }: GameApi) {
             borderRadius: "9999px",
             border: "none",
             backgroundColor: circleColor,
-            color: phase === "idle" ? "#4A5568" : "#fff",
+            color: phase === "idle" ? "var(--ink-soft)" : "#fff",
             fontSize: "18px",
             fontWeight: 800,
             cursor: "pointer",
@@ -122,10 +122,10 @@ function ReactionGame({ difficulty, finish }: GameApi) {
           <div className="flex gap-3 flex-wrap justify-center">
             {attempts.map((a, i) => (
               <div key={i} className="text-center">
-                <div className="text-sm font-bold" style={{ color: "#001A33" }}>
+                <div className="text-sm font-bold" style={{ color: "var(--lab-ink)" }}>
                   {a}ms
                 </div>
-                <div className="text-xs" style={{ color: "#9CA3AF" }}>
+                <div className="text-xs" style={{ color: "var(--ink-soft)" }}>
                   #{i + 1}
                 </div>
               </div>

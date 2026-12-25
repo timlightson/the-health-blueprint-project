@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Moon, Zap, Brain, Droplet, Ear, Target, Wind, Coffee, Eye, type LucideIcon } from "lucide-react";
 
 // ─── Single source of truth for lab identity ─────────────────────────────────
@@ -15,177 +16,127 @@ export type LabId =
   | "caffeine"
   | "vision";
 
+/**
+ * One color family per lab, used everywhere that lab appears. Checked for
+ * contrast: ink on tile, accent on white, and glow on deep all clear 4.5:1.
+ */
+export interface LabTheme {
+  /** Pastel field behind the 3D object. */
+  tile: string;
+  /** Text on the tile. */
+  ink: string;
+  /** Dark stage for games and simulations. */
+  deep: string;
+  /** Bright color for text, lines and buttons on the dark stage. */
+  glow: string;
+  /** Text and controls on white. */
+  accent: string;
+}
+
 export interface LabMeta {
   id: LabId;
-  index: string;
   name: string;
-  title: string;
   headline: string;
   description: string;
-  stat: string;
-  statLabel: string;
-  accent: string;
-  tint: string;
-  glow: string;
   icon: LucideIcon;
-  /** header icon chip gradient + glow */
-  iconBg: string;
-  iconShadow: string;
 }
+
+export const LAB_THEMES: Record<LabId, LabTheme> = {
+  sleep: { tile: "#c9d0ff", ink: "#1b2152", deep: "#141a3f", glow: "#aab6ff", accent: "#4450c8" },
+  energy: { tile: "#ffd68f", ink: "#4a2404", deep: "#33190a", glow: "#ffc24d", accent: "#a05200" },
+  stress: { tile: "#ffc9c2", ink: "#571022", deep: "#3a0d1c", glow: "#ff8d82", accent: "#c4303f" },
+  hydration: { tile: "#b9e2fb", ink: "#07325c", deep: "#06264a", glow: "#6cc4ff", accent: "#1268c4" },
+  sound: { tile: "#dccfff", ink: "#2b1760", deep: "#1f1147", glow: "#b79bff", accent: "#6a3fd6" },
+  focus: { tile: "#bdeccf", ink: "#063b29", deep: "#06291d", glow: "#6fe3a7", accent: "#0c7a50" },
+  breath: { tile: "#b5ebe8", ink: "#07414b", deep: "#062f37", glow: "#6fe0da", accent: "#0b7482" },
+  caffeine: { tile: "#f1d7ba", ink: "#4a220c", deep: "#2e170b", glow: "#f0a566", accent: "#a34a18" },
+  vision: { tile: "#dbeb9f", ink: "#2b3a08", deep: "#1d2a08", glow: "#c3e05a", accent: "#4f6d09" },
+};
+
+/** Hand a lab's colors to CSS. Put on any element that wraps lab content. */
+export const labVars = (id: LabId) => {
+  const { tile, ink, deep, glow, accent } = LAB_THEMES[id];
+  return {
+    "--lab-tile": tile,
+    "--lab-ink": ink,
+    "--lab-deep": deep,
+    "--lab-glow": glow,
+    "--lab-accent": accent,
+  } as CSSProperties;
+};
 
 export const LABS: LabMeta[] = [
   {
     id: "sleep",
-    index: "01",
     name: "Sleep",
-    title: "Sleep Blueprint",
-    headline: "How sleep debt rewires your brain",
+    headline: "What short nights add up to",
     description:
-      "Build your real week and watch what stacks up by Friday. Reaction time, memory, mood, all of it.",
-    stat: "77%",
-    statLabel: "of US teens don't get enough sleep",
-    accent: "#0E8A7D",
-    tint: "rgba(14,138,125,0.10)",
-    glow: "rgba(14,138,125,0.30)",
+      "Set a normal school night and watch what stacks up by Friday, what it does to your attention, and whether a weekend can fix it.",
     icon: Moon,
-    iconBg: "linear-gradient(160deg, rgba(45,212,191,0.32), rgba(255,255,255,0.5))",
-    iconShadow: "0 4px 10px -4px rgba(13,148,136,0.5)",
   },
   {
     id: "energy",
-    index: "02",
     name: "Energy",
-    title: "Energy Blueprint",
-    headline: "Why your energy spikes, crashes, and slumps",
+    headline: "Why your energy climbs, dips and crashes",
     description:
-      "Build your real day and watch the curve respond. Meet the 24-hour clock behind your afternoon slump, and the engines that fire when you sprint.",
-    stat: "20%",
-    statLabel: "of your energy is burned by your brain",
-    accent: "#C9760F",
-    tint: "rgba(201,118,15,0.10)",
-    glow: "rgba(201,118,15,0.28)",
+      "Build your day and watch the curve respond. Meet the 24-hour clock behind your afternoon slump, and the three engines that fire when you sprint.",
     icon: Zap,
-    iconBg: "linear-gradient(160deg, rgba(245,158,11,0.34), rgba(255,255,255,0.5))",
-    iconShadow: "0 4px 10px -4px rgba(201,118,15,0.5)",
   },
   {
     id: "stress",
-    index: "03",
     name: "Stress",
-    title: "Stress Blueprint",
-    headline: "What being overwhelmed does to your brain",
+    headline: "When pressure stops helping",
     description:
-      "Stack up a day's worth of pressure and watch it quietly take your focus, memory, and patience offline.",
-    stat: "−40%",
-    statLabel: "decision quality under heavy stress load",
-    accent: "#D8443B",
-    tint: "rgba(216,68,59,0.10)",
-    glow: "rgba(216,68,59,0.26)",
+      "Do quick math while the clock shrinks. A little pressure sharpens you, too much takes your focus offline, and a break brings it back.",
     icon: Brain,
-    iconBg: "linear-gradient(160deg, rgba(248,113,113,0.30), rgba(255,255,255,0.5))",
-    iconShadow: "0 4px 10px -4px rgba(216,68,59,0.45)",
   },
   {
     id: "hydration",
-    index: "04",
     name: "Hydration",
-    title: "Hydration Blueprint",
-    headline: "What a little dehydration does to your brain",
+    headline: "What losing water does to you",
     description:
-      "Drop your fluid level and watch focus, mood, and effort slide. Small losses hit harder than you'd think.",
-    stat: "2%",
-    statLabel: "body water lost before focus and mood dip",
-    accent: "#2563EB",
-    tint: "rgba(37,99,235,0.10)",
-    glow: "rgba(37,99,235,0.28)",
+      "Play a school day on one bottle of water, then drag the level down and see where mood, focus and endurance start to slip.",
     icon: Droplet,
-    iconBg: "linear-gradient(160deg, rgba(59,130,246,0.32), rgba(255,255,255,0.5))",
-    iconShadow: "0 4px 10px -4px rgba(37,99,235,0.5)",
   },
   {
     id: "sound",
-    index: "05",
     name: "Sound",
-    title: "Sound Blueprint",
     headline: "How loud is too loud, and for how long",
     description:
-      "Set the volume and the hours, and see how fast your ears cross the line. Earbuds get there quicker than concerts.",
-    stat: "85 dB",
-    statLabel: "the level where hearing damage starts",
-    accent: "#7C3AED",
-    tint: "rgba(124,58,237,0.10)",
-    glow: "rgba(124,58,237,0.28)",
+      "Rebuild a tone from memory, find the top of your hearing, and see how fast a loud concert uses up a day's limit.",
     icon: Ear,
-    iconBg: "linear-gradient(160deg, rgba(139,92,246,0.32), rgba(255,255,255,0.5))",
-    iconShadow: "0 4px 10px -4px rgba(124,58,237,0.5)",
   },
   {
     id: "focus",
-    index: "06",
     name: "Focus",
-    title: "Focus Blueprint",
-    headline: "The real cost of switching tasks",
+    headline: "What notifications cost you",
     description:
-      "Stack up interruptions and watch the minutes leak out. Multitasking is a story your brain tells you.",
-    stat: "23 min",
-    statLabel: "to fully refocus after a single interruption",
-    accent: "#DB2777",
-    tint: "rgba(219,39,119,0.10)",
-    glow: "rgba(219,39,119,0.28)",
+      "Tap the dots in a quiet room, then do it again with your phone going off. Your own reaction times show the difference.",
     icon: Target,
-    iconBg: "linear-gradient(160deg, rgba(236,72,153,0.32), rgba(255,255,255,0.5))",
-    iconShadow: "0 4px 10px -4px rgba(219,39,119,0.5)",
   },
   {
     id: "breath",
-    index: "07",
     name: "Breath",
-    title: "Breath Blueprint",
-    headline: "How your breath dials your nervous system",
+    headline: "The one body system you can steer",
     description:
-      "Slow your breathing down and watch your nervous system follow. The exhale is the lever.",
-    stat: "6/min",
-    statLabel: "breaths a minute for peak heart-rate variability",
-    accent: "#0891B2",
-    tint: "rgba(8,145,178,0.10)",
-    glow: "rgba(8,145,178,0.28)",
+      "Pick a rhythm and breathe with a pair of 3D lungs. Slow breathing makes your heart rate swing more with every breath.",
     icon: Wind,
-    iconBg: "linear-gradient(160deg, rgba(6,182,212,0.32), rgba(255,255,255,0.5))",
-    iconShadow: "0 4px 10px -4px rgba(8,145,178,0.5)",
   },
   {
     id: "caffeine",
-    index: "08",
     name: "Caffeine",
-    title: "Caffeine Blueprint",
     headline: "Where your caffeine actually goes",
     description:
-      "Set when and how much, then watch how much is still in you at bedtime. Caffeine lingers way past the buzz.",
-    stat: "~5 hr",
-    statLabel: "caffeine half-life, so half is still in you",
-    accent: "#B45309",
-    tint: "rgba(180,83,9,0.10)",
-    glow: "rgba(180,83,9,0.26)",
+      "Add what you drank, drag it to when you had it, and see how much is still in you at bedtime.",
     icon: Coffee,
-    iconBg: "linear-gradient(160deg, rgba(217,119,6,0.32), rgba(255,255,255,0.5))",
-    iconShadow: "0 4px 10px -4px rgba(180,83,9,0.5)",
   },
   {
     id: "vision",
-    index: "09",
     name: "Vision",
-    title: "Vision Blueprint",
-    headline: "Why screens and sunlight shape your eyes",
+    headline: "Why the board gets blurry",
     description:
-      "Trade screen time for sunlight and watch your eyes' risk shift. Where you look all day shapes how they grow.",
-    stat: "2 hr",
-    statLabel: "outdoor time a day that protects your eyes",
-    accent: "#059669",
-    tint: "rgba(5,150,105,0.10)",
-    glow: "rgba(5,150,105,0.26)",
+      "Trade close-up time for daylight and watch the pattern researchers keep finding. Then find your own blind spot.",
     icon: Eye,
-    iconBg: "linear-gradient(160deg, rgba(16,185,129,0.32), rgba(255,255,255,0.5))",
-    iconShadow: "0 4px 10px -4px rgba(5,150,105,0.5)",
   },
 ];
 
@@ -196,12 +147,12 @@ export const labMeta = (id: LabId): LabMeta => LABS.find((l) => l.id === id)!;
 export const labPageMetadata = (id: LabId) => {
   const m = labMeta(id);
   return {
-    title: `${m.title} · The Health Blueprint`,
+    title: `${m.name} Blueprint · The Health Blueprint`,
     description: `${m.headline}. ${m.description}`,
   };
 };
 
-/** Catalog category per lab — shown as a small tag on homepage cards. */
+/** Which homepage filter a lab sits under. */
 export const LAB_TAGS: Record<LabId, string> = {
   sleep: "Recovery",
   energy: "Fuel",

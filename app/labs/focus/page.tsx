@@ -1,196 +1,239 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
-import { Play } from "lucide-react";
-import LiquidGlass from "@/components/labs/LiquidGlass";
-import { LabShell, LabHero, StatTile, SciencePanel } from "@/components/labs/kit";
+import { useEffect, useRef, useState } from "react";
+import { Bell, Camera, Gamepad2, Mail, MessageCircle, Play, RotateCcw, Smartphone, X } from "lucide-react";
+import { Facts, LabBanner, LabBody, LabShell, Science, Stage } from "@/components/labs/kit";
 
-const ACCENT = "#DB2777";
-const TRIALS = 8;
-const PINGS = ["📱 new message", "🔔 3 notifications", "💬 they're typing…", "📸 tagged you", "🎮 friend online", "📧 new email"];
+const GREENS = 8;
+const REDS = 2;
+const TRIALS = GREENS + REDS;
+const PINGS = [
+  { icon: Smartphone, text: "New message" },
+  { icon: Bell, text: "3 notifications" },
+  { icon: MessageCircle, text: "They're typing" },
+  { icon: Camera, text: "You got tagged" },
+  { icon: Gamepad2, text: "Friend is online" },
+  { icon: Mail, text: "New email" },
+];
 
-type Phase = "intro" | "run" | "between" | "done";
+type Step = "intro" | "run" | "between" | "done";
+interface Dot {
+  id: number;
+  x: number;
+  y: number;
+  decoy: boolean;
+}
+interface Ping {
+  id: number;
+  kind: number;
+  x: number;
+  y: number;
+}
+
+/** Every round gets the same dots in a new order, and never opens on a red one. */
+const deal = () => {
+  const deck = Array.from({ length: TRIALS }, (_, i) => i < REDS);
+  for (let i = TRIALS - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  if (deck[0]) {
+    const green = deck.indexOf(false);
+    [deck[0], deck[green]] = [deck[green], deck[0]];
+  }
+  return deck;
+};
+
+const average = (list: number[]) =>
+  list.length ? Math.round(list.reduce((a, b) => a + b, 0) / list.length) : 0;
 
 export default function FocusLab() {
-  const [phase, setPhase] = useState<Phase>("intro");
-  const [round, setRound] = useState<1 | 2>(1);
-  const [target, setTarget] = useState<{ x: number; y: number; decoy: boolean } | null>(null);
-  const [banners, setBanners] = useState<{ id: number; text: string; x: number; y: number }[]>([]);
-  const [rt, setRt] = useState<{ r1: number[]; r2: number[] }>({ r1: [], r2: [] });
-  const [misses, setMisses] = useState(0);
+  const [step, setStep] = useState<Step>("intro");
+  const [noisy, setNoisy] = useState(false);
+  const [trial, setTrial] = useState(0);
+  const [dot, setDot] = useState<Dot | null>(null);
+  const [pings, setPings] = useState<Ping[]>([]);
+  const [calm, setCalm] = useState<number[]>([]);
+  const [loud, setLoud] = useState<number[]>([]);
+  const [wrong, setWrong] = useState(0);
 
-  const trialRef = useRef(0);
-  const t0 = useRef(0);
-  const timers = useRef<number[]>([]);
-  const bannerId = useRef(0);
+  const shownAt = useRef(0);
+  const count = useRef(0);
+  const deck = useRef<boolean[]>([]);
+  const next = useRef(0);
+  // Separate clocks. Answering a dot must not silence the notifications.
+  const dotTimer = useRef(0);
+  const pingTimer = useRef(0);
 
-  const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = []; };
-  useEffect(() => () => clearTimers(), []);
+  const stopClocks = () => {
+    clearTimeout(dotTimer.current);
+    clearTimeout(pingTimer.current);
+  };
+  useEffect(() => stopClocks, []);
 
-  // spawn and nextTrial form one timer loop; both callbacks remain stable for
-  // the life of a round and are cleared before a new round begins.
-  const spawn = useCallback((noisy: boolean) => {
-    const decoy = noisy && Math.random() < 0.3;
-    setTarget({ x: 8 + Math.random() * 78, y: 12 + Math.random() * 62, decoy });
-    t0.current = performance.now();
-    // auto-miss if ignored
-    timers.current.push(window.setTimeout(() => { setTarget(null); nextTrial(noisy, null, decoy); }, 1500));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const show = (withNoise: boolean) => {
+    setDot({
+      id: next.current++,
+      x: 8 + Math.random() * 78,
+      y: 16 + Math.random() * 58,
+      decoy: deck.current[count.current],
+    });
+    shownAt.current = performance.now();
+    dotTimer.current = window.setTimeout(() => advance(withNoise), 1500);
+  };
 
-  const nextTrial = useCallback((noisy: boolean, reaction: number | null, wasDecoy: boolean) => {
-    clearTimers();
-    if (reaction !== null && !wasDecoy) {
-      setRt((p) => noisy ? { ...p, r2: [...p.r2, reaction] } : { ...p, r1: [...p.r1, reaction] });
-    }
-    trialRef.current += 1;
-    if (trialRef.current >= TRIALS) {
-      setTarget(null); setBanners([]);
-      if (!noisy) { setRound(2); setPhase("between"); }
-      else setPhase("done");
+  const advance = (withNoise: boolean) => {
+    clearTimeout(dotTimer.current);
+    setDot(null);
+    count.current += 1;
+    setTrial(count.current);
+    if (count.current >= TRIALS) {
+      stopClocks();
+      setPings([]);
+      setStep(withNoise ? "done" : "between");
       return;
     }
-    timers.current.push(window.setTimeout(() => spawn(noisy), 350 + Math.random() * 550));
-  }, [spawn]);
-
-  const startRound = (noisy: boolean) => {
-    trialRef.current = 0;
-    setMisses(0);
-    setPhase("run");
-    setRound(noisy ? 2 : 1);
-    timers.current.push(window.setTimeout(() => spawn(noisy), 500));
-    if (noisy) {
-      const loop = () => {
-        setBanners((b) => [...b.slice(-3), { id: bannerId.current++, text: PINGS[Math.floor(Math.random() * PINGS.length)], x: 6 + Math.random() * 60, y: 4 + Math.random() * 78 }]);
-        timers.current.push(window.setTimeout(loop, 700 + Math.random() * 500));
-      };
-      timers.current.push(window.setTimeout(loop, 600));
-    }
+    dotTimer.current = window.setTimeout(() => show(withNoise), 350 + Math.random() * 550);
   };
 
-  const hitTarget = (decoy: boolean) => {
-    const reaction = performance.now() - t0.current;
-    setTarget(null);
-    if (decoy) { setMisses((m) => m + 1); nextTrial(round === 2, null, true); }
-    else nextTrial(round === 2, reaction, false);
+  const ping = () => {
+    setPings((list) => [
+      ...list.slice(-3),
+      { id: next.current++, kind: Math.floor(Math.random() * PINGS.length), x: 4 + Math.random() * 62, y: 8 + Math.random() * 74 },
+    ]);
+    pingTimer.current = window.setTimeout(ping, 650 + Math.random() * 500);
   };
 
-  const avg = (a: number[]) => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0);
-  const r1 = avg(rt.r1), r2 = avg(rt.r2);
-  const cost = r1 && r2 ? r2 - r1 : 0;
+  const begin = (withNoise: boolean) => {
+    stopClocks();
+    deck.current = deal();
+    count.current = 0;
+    setTrial(0);
+    setNoisy(withNoise);
+    setDot(null);
+    setPings([]);
+    setStep("run");
+    setWrong(0);
+    if (withNoise) {
+      setLoud([]);
+      pingTimer.current = window.setTimeout(ping, 500);
+    } else setCalm([]);
+    dotTimer.current = window.setTimeout(() => show(withNoise), 700);
+  };
 
-  const reset = () => { clearTimers(); setPhase("intro"); setRound(1); setRt({ r1: [], r2: [] }); setMisses(0); setTarget(null); setBanners([]); };
+  const hit = (target: Dot) => {
+    const time = performance.now() - shownAt.current;
+    if (target.decoy) setWrong((n) => n + 1);
+    else (noisy ? setLoud : setCalm)((list) => [...list, time]);
+    advance(noisy);
+  };
+
+  const a = average(calm);
+  const b = average(loud);
+  const cost = a && b ? b - a : 0;
+  const longest = Math.max(a, b, 1);
 
   return (
-    <LabShell lab="focus" badge={r1 ? { color: ACCENT, text: `${r1} ms clear` } : undefined}>
-      <LabHero
+    <LabShell lab="focus" badge={a ? { text: `${a} ms calm` } : undefined}>
+      <LabBanner
         lab="focus"
-        kicker="Focus Blueprint · 06"
         title="Feel the switch cost"
-        subtitle="Two rounds of the same simple game: tap the dot the instant it appears. First in a clean room, then buried in notifications. Your own reaction times tell the story."
-        accent={ACCENT}
+        subtitle="Same easy game, twice. Tap the green dot the moment it shows up. First in a quiet room, then with your phone going off."
       />
-
-      <LiquidGlass radius={26} bezel={26} scale={52} style={{ padding: "14px", overflow: "hidden" }}>
-        {/* Play field */}
-        <div
-          className={`focus-playfield relative overflow-hidden rounded-2xl select-none ${phase === "run" && round === 2 ? "is-noisy" : ""}`}
-          style={{ height: 300, touchAction: "manipulation" }}
-        >
-          <div className="focus-field-grid" aria-hidden="true" />
-          <div className="focus-field-beam" aria-hidden="true" />
-          <div className="focus-field-mode" aria-hidden="true"><i />{round === 2 ? "DISTRACTION FIELD" : "CLEAR FIELD"}</div>
-          <div className="focus-progress" aria-hidden="true">{Array.from({length:TRIALS},(_,i)=><i key={i} className={i < trialRef.current ? "is-complete" : ""}/>)}</div>
-          {phase === "run" && !target && <div className="focus-wait">Watch for the next target</div>}
-          {phase === "intro" && (
-            <div className="focus-field-content absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-              <div className="focus-ready-target" aria-hidden="true"><i /></div>
-              <p className="text-sm mb-4" style={{ color: "#C4D5E4", maxWidth: 340 }}>
-                Round 1: a calm room. Tap each dot as fast as you can. Ignore the red ones later.
-              </p>
-              <button onClick={() => startRound(false)} className="focus-field-button rounded-full font-semibold px-6 flex items-center gap-2" style={{ minHeight: 48 }}>
-                <Play className="w-4 h-4" /> Start round 1
-              </button>
-            </div>
-          )}
-
-          {phase === "between" && (
-            <div className="focus-field-content absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "#8FA9BF" }}>Round 1 done</p>
-              <div className="text-3xl font-bold tabular-nums my-1" style={{ color: "#6EE7B7" }}>{r1} ms</div>
-              <p className="text-sm mb-4" style={{ color: "#C4D5E4", maxWidth: 340 }}>
-                Now round 2: same game, but your phone won't leave you alone. Tap green, never red.
-              </p>
-              <button onClick={() => startRound(true)} className="focus-field-button rounded-full font-semibold px-6 flex items-center gap-2" style={{ minHeight: 48 }}>
-                <Play className="w-4 h-4" /> Bring the noise
-              </button>
-            </div>
-          )}
-
-          {phase === "run" && (
-            <>
-              {/* distractor banners */}
-              {banners.map((b) => (
-                <div key={b.id} className="absolute text-xs font-semibold rounded-lg pointer-events-none"
-                  style={{ left: `${b.x}%`, top: `${b.y}%`, padding: "6px 10px", background: "rgba(255,255,255,0.92)", border: "1px solid rgba(249,168,212,.42)", boxShadow: "0 8px 22px -8px rgba(0,0,0,.6)", color: "var(--ink)", animation: "labFloatUp 0.25s ease both" }}>
-                  {b.text}
-                </div>
+      <LabBody>
+        <Stage className="focus-stage">
+          <div className="hud">
+            <span>{noisy ? "Round 2, with noise" : "Round 1, quiet"}</span>
+            <span className="pips" role="img" aria-label={`${trial} of ${TRIALS} dots done`}>
+              {Array.from({ length: TRIALS }, (_, i) => (
+                <i key={i} className={i < trial ? "is-on" : ""} />
               ))}
-              {/* target */}
-              {target && (
-                <button
-                  onClick={() => hitTarget(target.decoy)}
-                  aria-label={target.decoy ? "decoy, do not tap" : "tap target"}
-                  className="absolute rounded-full"
-                  style={{
-                    left: `${target.x}%`, top: `${target.y}%`, width: 52, height: 52,
-                    background: target.decoy ? "radial-gradient(circle at 35% 30%, #FCA5A1, #D8443B)" : "radial-gradient(circle at 35% 30%, #A7F3D0, #0D9488)",
-                    boxShadow: `0 0 0 9px ${target.decoy ? "#D8443B" : "#0D9488"}22, 0 8px 22px -4px ${target.decoy ? "#D8443B" : "#0D9488"}cc`,
-                    animation: "labPop 0.14s ease both",
-                  }}
-                />
-              )}
-              <div className="absolute bottom-3 left-4 text-xs font-semibold" style={{ color: "#8FA9BF" }}>
-                {round === 2 ? "Round 2 · dodge red" : "Round 1"} · {trialRef.current}/{TRIALS}
-              </div>
-            </>
-          )}
+            </span>
+          </div>
 
-          {phase === "done" && (
-            <div className="focus-field-content absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: "#8FA9BF" }}>The distraction tax</p>
-              <div className="text-4xl font-bold tabular-nums my-1" style={{ color: cost > 0 ? "#D8443B" : "#0E8A7D" }}>
-                {cost > 0 ? `+${cost}` : cost} ms
-              </div>
-              <p className="text-sm" style={{ color: "#C4D5E4", maxWidth: 360 }}>
-                Clean: <b>{r1} ms</b>. Noisy: <b>{r2} ms</b>. {misses > 0 && <>You also tapped <b>{misses}</b> wrong. </>}
-                Same task, slower and sloppier, just from stuff pulling at your attention.
-              </p>
+          {step === "intro" && (
+            <div className="stage-center">
+              <h2>First, a quiet room.</h2>
+              <p>Ten dots, one at a time. Eight are green. Tap those as fast as you can, and leave the two red ones with an X alone.</p>
+              <button type="button" className="button button-glow" onClick={() => begin(false)}>
+                <Play size={17} fill="currentColor" aria-hidden="true" /> Start round 1
+              </button>
             </div>
           )}
-        </div>
 
-        {(phase === "done") && (
-          <button onClick={reset} className="mt-4 w-full lg-pill rounded-full font-semibold" style={{ minHeight: 48, color: ACCENT }}>
-            Play again
-          </button>
-        )}
-      </LiquidGlass>
+          {step === "run" && (
+            <div className="focus-field">
+              {pings.map((p) => {
+                const { icon: Icon, text } = PINGS[p.kind];
+                return (
+                  <div key={p.id} className="focus-ping" style={{ left: `${p.x}%`, top: `${p.y}%` }} aria-hidden="true">
+                    <Icon size={18} /> {text}
+                  </div>
+                );
+              })}
+              {dot && (
+                <button
+                  key={dot.id}
+                  type="button"
+                  className={`focus-dot ${dot.decoy ? "is-decoy" : ""}`}
+                  style={{ left: `${dot.x}%`, top: `${dot.y}%` }}
+                  onPointerDown={() => hit(dot)}
+                  onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && hit(dot)}
+                  aria-label={dot.decoy ? "Red, leave it" : "Tap now"}
+                >
+                  {dot.decoy && <X size={28} strokeWidth={3} aria-hidden="true" />}
+                </button>
+              )}
+            </div>
+          )}
 
-      <div className="grid grid-cols-3 gap-3 mt-4">
-        <StatTile value="23 min" label="to fully return to a task after a real interruption" accent={ACCENT} />
-        <StatTile value="40%" label="more time to finish when you switch between tasks" accent={ACCENT} />
-        <StatTile value="0" label="people who truly multitask, your brain switches" accent={ACCENT} />
-      </div>
+          {step === "between" && (
+            <div className="stage-center">
+              <strong className="figure round">{a} ms</strong>
+              <p>That&apos;s you with nothing in the way. Now the same game, except your phone won&apos;t leave you alone.</p>
+              <button type="button" className="button button-glow" onClick={() => begin(true)}>
+                <Play size={17} fill="currentColor" aria-hidden="true" /> Bring the noise
+              </button>
+            </div>
+          )}
 
-      <SciencePanel
-        accent={ACCENT}
-        intro="Your brain doesn't run two thinking tasks at once. It switches, fast, and each switch leaves 'attention residue': part of your focus stuck on the thing you just left. You just felt it as slower, messier taps under the same simple rules."
-        points={[
-          { text: "After an interruption, people take an average of about 23 minutes to fully return to the original task", cite: "Mark et al., CHI 2008" },
-          { text: "Switching between tasks can add up to ~40% more time to finish them versus one at a time", cite: "Rubinstein, Meyer & Evans, J Exp Psychol 2001" },
-          { text: "Leftover 'attention residue' from the last task measurably lowers performance on the next", cite: "Leroy, Org Behav Hum Decis Process 2009" },
-        ]}
-      />
+          {step === "done" && (
+            <div className="stage-center">
+              <h2>{cost > 15 ? `The noise cost you ${cost} ms a tap.` : cost < -15 ? "You got faster." : "You barely flinched."}</h2>
+              <div className="duel">
+                <p><span>Quiet</span><i style={{ transform: `scaleX(${a / longest})` }} /><b>{a} ms</b></p>
+                <p><span>Noisy</span><i style={{ transform: `scaleX(${b / longest})` }} /><b>{b} ms</b></p>
+              </div>
+              <p>
+                {wrong > 0 && `You also hit ${wrong} red ${wrong === 1 ? "one" : "ones"}. `}
+                {cost > 15
+                  ? "You got the same mix of dots both times. The only thing that changed was the notifications. Eight taps is a small sample, though, so run it again."
+                  : "Practice helps, and eight taps is a small sample. Run it again and see if it holds."}
+              </p>
+              <button type="button" className="button button-glow" onClick={() => begin(false)}>
+                <RotateCcw size={17} aria-hidden="true" /> Play again
+              </button>
+            </div>
+          )}
+        </Stage>
+
+        <Facts
+          items={[
+            { value: "25 min", label: "on average before office workers got back to a task they were pulled away from" },
+            { value: "Every switch", label: "costs a little time, and harder tasks cost more" },
+            { value: "1 at a time", label: "is how almost everyone's brain does thinking tasks" },
+          ]}
+        />
+        <Science
+          intro="For almost everyone, doing two thinking tasks at once really means switching between them, fast. A switch can leave some of your attention on the thing you just left. Researchers call that attention residue."
+          points={[
+            { text: "When office workers got interrupted and came back the same day, it took about 25 minutes on average, usually after two other tasks.", cite: "Mark, Gonzalez & Harris, CHI 2005", url: "https://www.ics.uci.edu/~gmark/CHI2005.pdf" },
+            { text: "Switching between tasks takes longer than doing them one after the other, and the cost grows with harder rules.", cite: "Rubinstein, Meyer & Evans, J Exp Psychol 2001", url: "https://pubmed.ncbi.nlm.nih.gov/11518143/" },
+            { text: "Attention left over from the last task lowers how well you do on the next one.", cite: "Leroy, Org Behav Hum Decis Process 2009", url: "https://doi.org/10.1016/j.obhdp.2009.04.002" },
+            { text: "In a study of 200 people, about 2.5% could do two tasks at once with no drop. Everyone else got worse.", cite: "Watson & Strayer, Psychon Bull Rev 2010", url: "https://pubmed.ncbi.nlm.nih.gov/20702865/" },
+          ]}
+        />
+      </LabBody>
     </LabShell>
   );
 }

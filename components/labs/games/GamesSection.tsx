@@ -1,75 +1,160 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import Link from "next/link";
+import { useCoverMotion } from "@/components/home/CoverMotion";
+import { labVars } from "@/components/labs/labs-meta";
 import { GAMES } from "./core";
-import { COVERS } from "./covers";
-import { useMotionPresence } from "@/hooks/use-motion-presence";
+import { CoverDefs, COVERS } from "./covers";
+import "@/app/games.css";
+
+/** Let the pointer settle first, so crossing the grid doesn't set off every card. */
+const HOVER_WAIT = 90;
+/** Same idea for a thumb: wait until the scroll has clearly stopped on a row. */
+const SCROLL_WAIT = 420;
+/** Stillness between two plays. */
+const REST = 1300;
+
+/**
+ * Plays one miniature at a time: the card under the mouse, else the card with
+ * keyboard focus, else (on touch screens) the row in the middle of the screen,
+ * taking turns across the row. Writes straight to the DOM, so a demo never
+ * re-renders the page.
+ */
+function useDemos(grid: RefObject<HTMLUListElement | null>, still: boolean) {
+  useEffect(() => {
+    const root = grid.current;
+    if (!root || still) return;
+
+    const cards = Array.from(root.querySelectorAll<HTMLElement>("[data-game]"));
+    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const centered = new Set<HTMLElement>();
+    let hovered: HTMLElement | null = null;
+    let focused: HTMLElement | null = null;
+    let queue: HTMLElement[] = [];
+    let timers: number[] = [];
+
+    const later = (run: () => void, ms: number) => {
+      timers.push(window.setTimeout(run, ms));
+    };
+    const stop = () => {
+      timers.forEach(clearTimeout);
+      timers = [];
+      cards.forEach((card) => card.removeAttribute("data-cue"));
+    };
+    const play = (turn: number) => {
+      const card = queue[turn % queue.length];
+      const { cues, end } = COVERS[card.dataset.game!];
+      timers = [];
+      cues.forEach(([, at], i) => {
+        const reached = cues.slice(0, i + 1).map(([name]) => name).join(" ");
+        later(() => card.setAttribute("data-cue", reached), at);
+      });
+      later(() => card.removeAttribute("data-cue"), end);
+      later(() => play(turn + 1), end + REST);
+    };
+    const update = () => {
+      const lead = hovered ?? focused;
+      const next = document.hidden
+        ? []
+        : lead
+          ? [lead]
+          : canHover.matches
+            ? []
+            : cards.filter((card) => centered.has(card));
+      if (next.length === queue.length && next.every((card, i) => card === queue[i])) return;
+      stop();
+      queue = next;
+      if (queue.length) later(() => play(0), lead ? HOVER_WAIT : SCROLL_WAIT);
+    };
+
+    const cardAt = (event: Event) =>
+      (event.target as Element).closest<HTMLElement>("[data-game]");
+    const onOver = (event: PointerEvent) => {
+      if (!canHover.matches || event.pointerType === "touch") return;
+      hovered = cardAt(event);
+      update();
+    };
+    const onLeave = () => {
+      hovered = null;
+      update();
+    };
+    const onFocus = (event: FocusEvent) => {
+      const card = cardAt(event);
+      focused = card?.matches(":focus-visible") ? card : null;
+      update();
+    };
+    const onBlur = () => {
+      focused = null;
+      update();
+    };
+
+    // A root squeezed to a line across the middle of the screen.
+    const middle = new IntersectionObserver(
+      (entries) => {
+        entries.forEach(({ target, isIntersecting }) => {
+          if (isIntersecting) centered.add(target as HTMLElement);
+          else centered.delete(target as HTMLElement);
+        });
+        update();
+      },
+      { rootMargin: "-50% 0px -50% 0px" },
+    );
+    cards.forEach((card) => middle.observe(card));
+
+    root.addEventListener("pointerover", onOver);
+    root.addEventListener("pointerleave", onLeave);
+    root.addEventListener("focusin", onFocus);
+    root.addEventListener("focusout", onBlur);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      stop();
+      middle.disconnect();
+      root.removeEventListener("pointerover", onOver);
+      root.removeEventListener("pointerleave", onLeave);
+      root.removeEventListener("focusin", onFocus);
+      root.removeEventListener("focusout", onBlur);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [grid, still]);
+}
 
 export default function GamesSection() {
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const { ref, motionActive } = useMotionPresence<HTMLDivElement>();
+  const grid = useRef<HTMLUListElement>(null);
+  const { paused, reduced } = useCoverMotion();
+  useDemos(grid, paused || reduced);
+
   // Scroll here when arriving back from a game page (/labs/sleep#games).
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (window.location.hash === "#games") {
-      const t = setTimeout(() => {
-        document.getElementById("games")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 60);
-      return () => clearTimeout(t);
-    }
+    if (window.location.hash !== "#games") return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const t = setTimeout(() => {
+      document
+        .getElementById("games")
+        ?.scrollIntoView({ behavior: calm ? "instant" : "smooth", block: "start" });
+    }, 60);
+    return () => clearTimeout(t);
   }, []);
 
   return (
-    <div ref={ref} id="games" style={{ scrollMarginTop: "12px" }}>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-        {GAMES.map((g, index) => {
-          const Cover = COVERS[g.id];
+    <div id="games" className="brain-games">
+      <CoverDefs />
+      <ul ref={grid} className="brain-grid">
+        {GAMES.map((game) => {
+          const { theme, Art } = COVERS[game.id];
           return (
-            <Link
-              key={g.id}
-              href={g.route}
-              onMouseEnter={() => setActiveId(g.id)}
-              onMouseLeave={() => setActiveId(null)}
-              onFocus={() => setActiveId(g.id)}
-              onBlur={() => setActiveId(null)}
-              onPointerDown={() => setActiveId(g.id)}
-              className="game-card group relative block overflow-hidden"
-              aria-label={`Open ${g.title}: ${g.tagline}`}
-              style={{
-                aspectRatio: "1.32 / 1",
-                borderRadius: "24px",
-                border: "1px solid rgba(255,255,255,0.55)",
-                boxShadow: "var(--glass-shadow)",
-              }}
-            >
-              <div className="game-card-art absolute inset-0">
-                <Cover active={activeId === g.id} motionActive={motionActive} />
-              </div>
-
-              <div className="game-card-index" aria-hidden="true">{String(index + 1).padStart(2, "0")}</div>
-              <div className="game-card-shine" aria-hidden="true" />
-              <div className="absolute inset-0 pointer-events-none" style={{ borderRadius: "24px", boxShadow: "inset 0 1.5px 0 rgba(255,255,255,0.48), inset 0 0 0 1px rgba(255,255,255,0.11)" }} />
-
-              <div className="game-card-play" aria-hidden="true">
-                <svg width="17" height="17" viewBox="0 0 18 18" fill="none">
-                  <path d="m7 5 6 4-6 4V5Z" fill="currentColor" />
-                </svg>
-              </div>
-
-              <div className="game-card-label">
-                <div>
-                  <p className="text-white font-bold text-base leading-tight tracking-tight">{g.title}</p>
-                  <p className="text-xs leading-tight mt-1" style={{ color: "rgba(255,255,255,0.7)" }}>
-                    {g.tagline}
-                  </p>
-                </div>
-                <span>OPEN ↗</span>
-              </div>
-            </Link>
+            <li key={game.id}>
+              <Link href={game.route} className="brain-card" style={labVars(theme)} data-game={game.id}>
+                <span className="brain-tile">
+                  <Art />
+                </span>
+                <h3 className="brain-title">{game.title}</h3>
+                <p className="brain-tagline">{game.tagline}</p>
+              </Link>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 }

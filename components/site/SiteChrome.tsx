@@ -7,35 +7,32 @@ import {
   GITHUB_URL,
 } from "@/lib/site";
 
-export function SiteNav({ active }: { active?: "explore" | "learn" }) {
+type Section = "explore" | "learn" | "about";
+
+const LINKS: { id: Section; href: string; label: string }[] = [
+  { id: "explore", href: "/#blueprints", label: "Explore" },
+  { id: "learn", href: "/learn", label: "Learn" },
+  { id: "about", href: "/about", label: "About" },
+];
+
+export function SiteNav({ active }: { active?: Section }) {
   return (
-    <header className="site-header">
-      <div className="page-width site-nav">
-        <Link
-          href="/"
-          className="site-wordmark"
-          aria-label="The Health Blueprint home"
-        >
+    <header className="nav">
+      <div className="nav-bar">
+        <Link href="/" className="nav-name" aria-label="The Health Blueprint home">
           <BrandMark size={30} />
-          <span>
-            The Health
-            <br className="wordmark-break" /> Blueprint
-          </span>
+          <span>The Health Blueprint</span>
         </Link>
         <nav aria-label="Primary">
-          <Link
-            href="/#blueprints"
-            aria-current={active === "explore" ? "page" : undefined}
-          >
-            Explore
-          </Link>
-          <Link
-            href="/learn"
-            aria-current={active === "learn" ? "page" : undefined}
-          >
-            Learn
-          </Link>
-          <Link href="/about">About</Link>
+          {LINKS.map((link) => (
+            <Link
+              key={link.id}
+              href={link.href}
+              aria-current={active === link.id ? "page" : undefined}
+            >
+              {link.label}
+            </Link>
+          ))}
         </nav>
       </div>
     </header>
@@ -44,12 +41,12 @@ export function SiteNav({ active }: { active?: "explore" | "learn" }) {
 
 export function SiteFooter() {
   return (
-    <footer className="site-footer">
+    <footer className="foot">
       <div className="page-width">
-        <Link href="/" className="footer-name">
+        <Link href="/" className="foot-name">
           The Health Blueprint
         </Link>
-        <div className="footer-details">
+        <div className="foot-row">
           <p>{DISCLAIMER}</p>
           <nav aria-label="Footer">
             <Link href="/about">About</Link>

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import LiquidGlass from "@/components/labs/LiquidGlass";
+import { Smartphone, Sun } from "lucide-react";
+import { Cite } from "@/components/labs/kit";
 
 // ─── The Body Clock: a universal circadian dial. No personal input. ──────────────
 //
@@ -22,9 +23,9 @@ const HAND_TO = 192;
 const R_LABEL = 210;
 const TAU = Math.PI * 2;
 
-const TEMP_COL = "#F2683C";
-const MEL_COL = "#8B5CF6";
-const CORT_COL = "#0EA5E9";
+const TEMP_COL = "#c8431a";
+const MEL_COL = "#6a3fd6";
+const CORT_COL = "#0b6fb0";
 
 // ─── Geometry ────────────────────────────────────────────────────────────────────
 
@@ -139,17 +140,17 @@ function alertColor(l: number) {
 }
 
 function verdict(l: number): { label: string; col: string } {
-  if (l >= 0.78) return { label: "Sharp", col: "#0D9488" };
-  if (l >= 0.62) return { label: "Steady", col: "#14B8A6" };
-  if (l >= 0.46) return { label: "Dipping", col: "#D97706" };
-  if (l >= 0.3) return { label: "Foggy", col: "#C2680C" };
-  return { label: "Sleepy", col: "#6366F1" };
+  if (l >= 0.78) return { label: "Sharp", col: "#0c7a50" };
+  if (l >= 0.62) return { label: "Steady", col: "#0c7a50" };
+  if (l >= 0.46) return { label: "Dipping", col: "#a05200" };
+  if (l >= 0.3) return { label: "Foggy", col: "#a05200" };
+  return { label: "Sleepy", col: "#4450c8" };
 }
 
 function whyFor(ih: number) {
   if (ih < 4.5) return "Melatonin's near its peak and your core temp is bottoming out. Your body is built to be dead asleep right now.";
   if (ih < 6.5) return "Core temp is at its lowest and just starting to climb. Cortisol is ramping up to get you ready to wake, but you're not there yet.";
-  if (ih < 9) return "Cortisol just spiked to pull you out of sleep, but the grogginess takes an hour or two to burn off. That heavy feeling is sleep inertia, and it's normal.";
+  if (ih < 9) return "Cortisol is near its daily high, but you may still feel groggy. That heavy feeling is sleep inertia. It usually lifts within about 30 minutes, longer if you're short on sleep.";
   if (ih < 12) return "Cortisol is high, core temp is climbing, and melatonin's been gone for hours. This is about the sharpest your brain gets all day.";
   if (ih < 16) return "Core temp's still high but the morning cortisol push is long gone. This dip is scheduled, not you slacking.";
   if (ih < 20.5) return "Core temp peaks now, which quietly props your alertness back up. This is the wake-maintenance zone, a kind of second wind before night.";
@@ -201,57 +202,6 @@ function useTweenParams(target: Params): Params {
   }, [key]);
 
   return val;
-}
-
-// ─── Light lever toggle ──────────────────────────────────────────────────────────
-
-function Lever({
-  on, onToggle, icon, label, accent,
-}: {
-  on: boolean; onToggle: () => void; icon: string; label: string; accent: string;
-}) {
-  return (
-    <button
-      onClick={onToggle}
-      aria-pressed={on}
-      className="flex items-center gap-3 text-left w-full lg-press"
-      style={{
-        minHeight: "52px",
-        padding: "10px 14px",
-        borderRadius: "16px",
-        background: on
-          ? `linear-gradient(165deg, ${accent}2E, rgba(255,255,255,0.5))`
-          : "rgba(255,255,255,0.5)",
-        border: `1px solid ${on ? `${accent}66` : "rgba(255,255,255,0.6)"}`,
-        boxShadow: on
-          ? `inset 0 1px 0 rgba(255,255,255,0.85), 0 8px 22px -12px ${accent}88`
-          : "inset 0 1px 0 rgba(255,255,255,0.8), 0 3px 10px -6px rgba(20,30,60,0.2)",
-        transition: "background 0.3s var(--spring), border-color 0.3s ease, box-shadow 0.3s ease",
-      }}
-    >
-      <span style={{ fontSize: "20px", lineHeight: 1 }}>{icon}</span>
-      <span className="flex-1 text-sm font-semibold" style={{ color: "var(--ink)" }}>{label}</span>
-      {/* switch */}
-      <span
-        aria-hidden="true"
-        style={{
-          width: 38, height: 22, borderRadius: 999, flexShrink: 0, position: "relative",
-          background: on ? accent : "rgba(11,26,43,0.16)",
-          boxShadow: "inset 0 1px 2px rgba(20,30,60,0.2)",
-          transition: "background 0.3s ease",
-        }}
-      >
-        <span
-          style={{
-            position: "absolute", top: 2, left: on ? 18 : 2, width: 18, height: 18, borderRadius: "50%",
-            background: "radial-gradient(circle at 35% 30%, #fff, #eef1f8 75%)",
-            boxShadow: "0 1px 3px rgba(20,30,60,0.35)",
-            transition: "left 0.3s var(--spring)",
-          }}
-        />
-      </span>
-    </button>
-  );
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────────
@@ -342,163 +292,73 @@ export default function BodyClock() {
 
   const labels: [number, string][] = [[0, "12a"], [6, "6a"], [12, "12p"], [18, "6p"]];
 
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const by = e.shiftKey ? 1 : 0.25;
+    const to: Record<string, number> = { ArrowRight: handH + by, ArrowUp: handH + by, ArrowLeft: handH - by, ArrowDown: handH - by };
+    if (!(e.key in to)) return;
+    e.preventDefault();
+    setHandH(wrap24(to[e.key]));
+  };
+
   return (
-    <LiquidGlass radius={26} bezel={26} scale={52} style={{ padding: "24px" }}>
-      <p className="hb-kicker" style={{ color: "#C9760F" }}>One clock, everybody</p>
-      <p className="text-sm mt-2" style={{ color: "var(--ink-soft)", lineHeight: 1.5, maxWidth: "44rem" }}>
-        Drag the hand to any hour and read what your body is doing. The bright outer ring is your alertness across the day. The three faint loops inside are the chemistry driving it.
+    <div className="dial-wrap">
+      <div>
+        <svg
+          ref={svgRef}
+          className="dial"
+          viewBox={`0 0 ${SZ} ${SZ}`}
+          role="slider"
+          tabIndex={0}
+          aria-label="Hour of the day"
+          aria-valuemin={0}
+          aria-valuemax={24}
+          aria-valuenow={handH}
+          aria-valuetext={`${fmtClock(handH)}, ${v.label}. Temperature ${tRising ? "rising" : "falling"}, melatonin ${mOn ? "on" : "off"}, cortisol ${cRising ? "rising" : "falling"}.`}
+          onKeyDown={onKeyDown}
+          onPointerDown={onPointerDown}
+        >
+          {ringSegs.map((seg, i) => <path key={i} d={seg.d} fill={seg.col} />)}
+          <path d={curvePath(temp)} fill="none" stroke={TEMP_COL} strokeWidth="3" />
+          <path d={curvePath(cort)} fill="none" stroke={CORT_COL} strokeWidth="3" />
+          <path d={curvePath(mel)} fill="none" stroke={MEL_COL} strokeWidth="3" />
+          {labels.map(([h, txt]) => {
+            const [lx, ly] = pt(h, R_LABEL);
+            return <text key={h} x={lx} y={ly} className="dial-hour">{txt}</text>;
+          })}
+          <line x1={handX0} y1={handY0} x2={handX} y2={handY} stroke="var(--ink)" strokeWidth="4" strokeLinecap="round" />
+          <circle cx={handX} cy={handY} r="13" fill="#fff" stroke="var(--ink)" strokeWidth="4" />
+          <circle cx={C} cy={C} r={HUB_R} fill="#fff" />
+          <text x={C} y={C - 14} className="dial-time">{fmtClock(handH)}</text>
+          <text x={C} y={C + 22} className="dial-state" fill={v.col}>{v.label}</text>
+        </svg>
+        <ul className="dial-key">
+          <li><i style={{ background: TEMP_COL }} />Core temp <b>{tempF(tL).toFixed(1)}°F, {tRising ? "rising" : "falling"}</b></li>
+          <li><i style={{ background: MEL_COL }} />Melatonin <b>{mOn ? "on" : "off"}</b></li>
+          <li><i style={{ background: CORT_COL }} />Cortisol <b>{cRising ? "rising" : "falling"}</b></li>
+        </ul>
+      </div>
+      <div className="dial-side">
+        <p className="dial-why" aria-live="polite">{whyFor(internalH)}</p>
+        <h3>Move the clock with light</h3>
+        <button type="button" className="switch" role="switch" aria-checked={morning} onClick={() => setMorning((on) => !on)}>
+          <Sun size={24} aria-hidden="true" />
+          <span>Morning sunlight<small>Pulls your clock earlier, so melatonin shows up sooner that night.</small></span>
+          <i aria-hidden="true" />
+        </button>
+        <button type="button" className="switch" role="switch" aria-checked={screens} onClick={() => setScreens((on) => !on)}>
+          <Smartphone size={24} aria-hidden="true" />
+          <span>Hours of bright screen at night<small>Pushes it later. In one study, four hours of iPad reading each evening moved melatonin back about 1.5 hours.</small></span>
+          <i aria-hidden="true" />
+        </button>
+        <p className="aside">The outer ring is alertness. This is a typical clock. Teen clocks usually run later than this one.</p>
+      </div>
+      <p className="sources">
+        <Cite cite="Afternoon dip: Monk, Clin Sports Med 2005" url="https://pubmed.ncbi.nlm.nih.gov/15892914/" />
+        <Cite cite="Morning and evening light: Khalsa et al., J Physiol 2003" />
+        <Cite cite="Evening iPad: Chang et al., PNAS 2015" url="https://pubmed.ncbi.nlm.nih.gov/25535358/" />
+        <Cite cite="Cortisol climbs after you wake: Pruessner et al., Life Sci 1997" url="https://pubmed.ncbi.nlm.nih.gov/9416776/" />
+        <Cite cite="Teen clocks: Crowley et al. 2014" url="https://pubmed.ncbi.nlm.nih.gov/25380248/" />
       </p>
-
-      <div className="mt-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-7 items-start">
-        {/* ── The dial ── */}
-        <div style={{ position: "relative", width: "100%", maxWidth: 460, margin: "0 auto" }}>
-          <svg
-            ref={svgRef}
-            viewBox={`0 0 ${SZ} ${SZ}`}
-            width="100%"
-            role="img"
-            aria-label="24-hour body clock dial. Drag the hand to any hour to read alertness, core temperature, melatonin and cortisol."
-            onPointerDown={onPointerDown}
-            style={{ display: "block", touchAction: "none", cursor: "grab", userSelect: "none" }}
-          >
-            <defs>
-              <filter id="hubShadow" x="-40%" y="-40%" width="180%" height="180%">
-                <feDropShadow dx="0" dy="4" stdDeviation="6" floodColor="#16233f" floodOpacity="0.18" />
-              </filter>
-            </defs>
-
-            {/* faint dial backdrop */}
-            <circle cx={C} cy={C} r={R_IN_RING - 2} fill="rgba(255,255,255,0.16)" />
-
-            {/* alertness ring */}
-            {ringSegs.map((s, i) => (
-              <path key={i} d={s.d} fill={s.col} style={{ transition: "fill 0.25s ease" }} />
-            ))}
-            <circle cx={C} cy={C} r={R_OUT} fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="1" />
-            <circle cx={C} cy={C} r={R_IN_RING} fill="none" stroke="rgba(255,255,255,0.4)" strokeWidth="1" />
-
-            {/* hour ticks */}
-            {Array.from({ length: 24 }, (_, h) => {
-              const major = h % 6 === 0;
-              const [x0, y0] = pt(h, R_OUT);
-              const [x1, y1] = pt(h, R_OUT - (major ? 0 : 5));
-              if (major) return null;
-              return <line key={h} x1={x0} y1={y0} x2={x1} y2={y1} stroke="rgba(255,255,255,0.55)" strokeWidth="1.4" />;
-            })}
-
-            {/* driver loops (subtle) */}
-            <path d={curvePath(temp)} fill="none" stroke={TEMP_COL} strokeWidth="2" strokeOpacity="0.55" style={{ transition: "d 0.2s linear" }} />
-            <path d={curvePath(cort)} fill="none" stroke={CORT_COL} strokeWidth="2" strokeOpacity="0.5" />
-            <path d={curvePath(mel)} fill="none" stroke={MEL_COL} strokeWidth="2" strokeOpacity="0.6" />
-
-            {/* hour labels */}
-            {labels.map(([h, txt]) => {
-              const [lx, ly] = pt(h, R_LABEL);
-              return (
-                <text key={h} x={lx} y={ly} textAnchor="middle" dominantBaseline="middle" fontSize="13" fontWeight="600" fill="var(--ink-soft)">
-                  {txt}
-                </text>
-              );
-            })}
-
-            {/* time hand */}
-            <line x1={handX0} y1={handY0} x2={handX} y2={handY} stroke="#0B1A2B" strokeWidth="3" strokeLinecap="round" strokeOpacity="0.8" />
-            <circle cx={handX} cy={handY} r="9" fill="#fff" stroke="#0B1A2B" strokeWidth="2.5" />
-
-            {/* center hub */}
-            <circle cx={C} cy={C} r={HUB_R} fill="rgba(255,255,255,0.62)" filter="url(#hubShadow)" />
-            <circle cx={C} cy={C} r={HUB_R} fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="1" />
-
-            <text x={C} y={C - 48} textAnchor="middle" fontSize="14" fill="var(--ink-soft)" style={{ fontVariantNumeric: "tabular-nums" }}>{fmtClock(handH)}</text>
-            <text x={C} y={C - 18} textAnchor="middle" fontSize="30" fontWeight="700" fill={v.col}>{v.label}</text>
-            <text x={C} y={C + 1} textAnchor="middle" fontSize="9.5" letterSpacing="1.5" fill="var(--ink-faint)">ALERTNESS</text>
-            <line x1={C - 54} y1={C + 12} x2={C + 54} y2={C + 12} stroke="rgba(11,26,43,0.12)" strokeWidth="1" />
-            <text x={C} y={C + 30} textAnchor="middle" fontSize="11.5" fontWeight="600" fill={TEMP_COL}>
-              Temp {tempF(tL).toFixed(1)}°F {tRising ? "↑" : "↓"}
-            </text>
-            <text x={C} y={C + 47} textAnchor="middle" fontSize="11.5" fontWeight="600" fill={MEL_COL}>
-              Melatonin {mOn ? "on" : "off"}
-            </text>
-            <text x={C} y={C + 64} textAnchor="middle" fontSize="11.5" fontWeight="600" fill={CORT_COL}>
-              Cortisol {cRising ? "rising ↑" : "falling ↓"}
-            </text>
-          </svg>
-
-          {/* legend */}
-          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 mt-3 text-xs" style={{ color: "var(--ink-soft)" }}>
-            <span className="inline-flex items-center gap-1.5"><span className="w-3.5 rounded-full" style={{ height: 3, background: TEMP_COL }} /> Core temp</span>
-            <span className="inline-flex items-center gap-1.5"><span className="w-3.5 rounded-full" style={{ height: 3, background: MEL_COL }} /> Melatonin</span>
-            <span className="inline-flex items-center gap-1.5"><span className="w-3.5 rounded-full" style={{ height: 3, background: CORT_COL }} /> Cortisol</span>
-            <span className="inline-flex items-center gap-1.5"><span className="w-3.5 rounded-full" style={{ height: 6, background: "linear-gradient(90deg,#0B1A2B,#D97706,#2DD4BF)" }} /> Outer ring = alertness</span>
-          </div>
-        </div>
-
-        {/* ── Why + levers ── */}
-        <div className="flex flex-col gap-4">
-          {/* why this hour */}
-          <div
-            key={`${Math.round(internalH)}-${v.label}`}
-            style={{
-              padding: "16px 18px", borderRadius: "18px",
-              background: `linear-gradient(165deg, ${v.col}1A, rgba(255,255,255,0.45))`,
-              border: `1px solid ${v.col}33`,
-              boxShadow: "inset 0 1px 0 rgba(255,255,255,0.7)",
-              animation: "bcFade 0.4s var(--ease-glass)",
-            }}
-          >
-            <p className="text-xs font-semibold uppercase tracking-wider mb-1.5" style={{ color: "var(--ink-soft)" }}>
-              {fmtClock(handH)} · {v.label.toLowerCase()}
-            </p>
-            <p className="text-sm" style={{ color: "var(--ink)", lineHeight: 1.55 }}>{whyFor(internalH)}</p>
-          </div>
-
-          {/* light levers */}
-          <div>
-            <p className="hb-kicker mb-2.5" style={{ color: "var(--ink-soft)" }}>Move the clock with light</p>
-            <div className="flex flex-col gap-2.5">
-              <Lever on={morning} onToggle={() => setMorning((v) => !v)} icon="☀️" label="Morning sunlight" accent="#0D9488" />
-              {morning && (
-                <p className="text-xs px-1" style={{ color: "var(--ink-soft)", lineHeight: 1.5 }}>
-                  Getting outside in the morning pulls your clock earlier, so melatonin shows up sooner that night and the next morning is easier to start. <span style={{ color: "var(--ink-faint)" }}>Khalsa et al., J Physiol (2003)</span>
-                </p>
-              )}
-              <Lever on={screens} onToggle={() => setScreens((v) => !v)} icon="📱" label="Phone before bed" accent="#6366F1" />
-              {screens && (
-                <p className="text-xs px-1" style={{ color: "var(--ink-soft)", lineHeight: 1.5 }}>
-                  A bright screen at night holds melatonin back by about 1.5 hours and shoves your whole clock later, so sleep shows up late and the next morning hits harder. <span style={{ color: "var(--ink-faint)" }}>Chang et al., PNAS (2014)</span>
-                </p>
-              )}
-            </div>
-            <button
-              onClick={() => { setMorning(false); setScreens(false); }}
-              className="mt-3 text-xs font-semibold lg-press"
-              style={{
-                minHeight: "44px", width: "100%", borderRadius: "14px",
-                background: "rgba(255,255,255,0.5)", color: "var(--ink-soft)",
-                border: "1px solid rgba(255,255,255,0.6)", boxShadow: "inset 0 1px 0 rgba(255,255,255,0.7)",
-                opacity: morning || screens ? 1 : 0.55,
-              }}
-            >
-              Reset to the natural clock
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* The thesis line + citations */}
-      <div className="mt-6 pt-5" style={{ borderTop: "1px solid var(--hairline)" }}>
-        <p className="text-sm" style={{ color: "var(--ink)", lineHeight: 1.6 }}>
-          The big takeaway: the afternoon dip is built into the clock, not caused by lunch, and not a sign you're lazy. Light is the main thing that moves the whole pattern, which is why when you get it matters as much as how much sleep you get.
-        </p>
-        <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs" style={{ color: "var(--ink-faint)" }}>
-          <p>Afternoon dip is circadian: Monk, <em>Clinics in Sports Medicine</em> (2005)</p>
-          <p>Core temp rhythm: Refinetti &amp; Menaker, <em>Physiol Behav</em> (1992); Kräuchi &amp; Wirz-Justice, <em>Am J Physiol</em> (1994)</p>
-          <p>Light suppresses melatonin: Lewy et al., <em>Science</em> (1980)</p>
-          <p>Cortisol wakes you: Pruessner et al., <em>Life Sciences</em> (1997)</p>
-        </div>
-      </div>
-
-      <style>{`@keyframes bcFade { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }`}</style>
-    </LiquidGlass>
+    </div>
   );
 }

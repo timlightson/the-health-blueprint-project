@@ -1,12 +1,11 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { BedDouble, X } from "lucide-react";
 import { ReceptorStudy } from "@/components/labs/SceneArt";
-import LiquidGlass from "@/components/labs/LiquidGlass";
-import { LabShell, LabHero, StatTile, SciencePanel, clamp } from "@/components/labs/kit";
+import { clamp, Facts, LabBanner, LabBody, LabShell, Panel, Science, Stage } from "@/components/labs/kit";
 import { useMotionPresence } from "@/hooks/use-motion-presence";
 
-const ACCENT = "#B45309";
 const HALF_LIFE = 5;
 
 const DRINKS = [
@@ -32,214 +31,197 @@ function DrinkIcon({ kind, size = 25 }: { kind: DrinkKind; size?: number }) {
   );
 }
 
-function DrinkMarker({ kind, x, y }: { kind: DrinkKind; x: number; y: number }) {
-  return <g transform={`translate(${x - 7} ${y - 7}) scale(.5)`} style={{ color: "#FDE68A" }}><foreignObject width="28" height="28"><DrinkIcon kind={kind} size={28} /></foreignObject></g>;
-}
+const H0 = 6;
+const H1 = 24;
+const PAD = { left: 28, right: 28, top: 92, bottom: 46 };
+const HEIGHT = 380;
 
 function fmtHour(h: number) {
-  const hh = Math.floor(h), m = Math.round((h - hh) * 60);
-  const ap = hh >= 12 && hh < 24 ? "PM" : "AM";
-  let d = hh % 12; if (d === 0) d = 12;
-  return m ? `${d}:${m.toString().padStart(2, "0")} ${ap}` : `${d} ${ap}`;
+  const hour = Math.floor(h) % 24;
+  return `${hour % 12 || 12}${h % 1 ? ":30" : ""} ${hour >= 12 ? "PM" : "AM"}`;
 }
-
-const VW = 320, VH = 158, PADL = 30, PADR = 12, PADT = 12, PADB = 30;
-const H0 = 6, H1 = 24;
 
 interface Placed { id: number; mg: number; hour: number; kind: DrinkKind }
-let seq = 0;
-
-function AdenosineScene({ atBed, totalMg, bedH }: { atBed: number; totalMg: number; bedH: number }) {
-  const { ref, motionActive } = useMotionPresence<HTMLDivElement>();
-  const load = clamp(atBed / 120, 0, 1);
-  return <div ref={ref} className={`receptor-panel ${motionActive ? "is-motion-active" : ""}`}>
-    <div className="receptor-panel-head"><span>Adenosine receptors</span><span>Conceptual view · {fmtHour(bedH)}</span></div>
-    <ReceptorStudy load={load} hasCaffeine={totalMg > 0} />
-    <div className="receptor-panel-caption"><span><i /> Caffeine can occupy the binding site</span><span>{atBed} mg remaining / {totalMg} mg added</span></div>
-  </div>;
-}
+let seq = 1;
 
 export default function CaffeineLab() {
-  const [placed, setPlaced] = useState<Placed[]>([{ id: ++seq, mg: 95, hour: 15, kind: "coffee" }]);
-  const [armed, setArmed] = useState<DrinkKind | null>(null);
-  const [placementH, setPlacementH] = useState(15);
-  const [bedH, setBedH] = useState(22.5);
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
+  const [placed, setPlaced] = useState<Placed[]>([{ id: 1, mg: 95, hour: 15, kind: "coffee" }]);
+  const [bed, setBed] = useState(22.5);
+  const [width, setWidth] = useState(1000);
+  const [said, setSaid] = useState("");
+  const chart = useRef<HTMLDivElement>(null);
+  const grab = useRef<number | null>(null);
+  const { ref: receptors, motionActive } = useMotionPresence<HTMLDivElement>();
 
-  const level = (h: number) => placed.reduce((s, d) => s + (h >= d.hour ? d.mg * Math.pow(0.5, (h - d.hour) / HALF_LIFE) : 0), 0);
-  const atBed = Math.round(level(bedH));
-  const totalMg = placed.reduce((s, d) => s + d.mg, 0);
-  const yMax = Math.max(160, ...placed.map((d) => d.mg), totalMg * 0.5);
+  useEffect(() => {
+    if (!chart.current) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(chart.current);
+    return () => observer.disconnect();
+  }, []);
 
-  const xFor = (h: number) => PADL + ((h - H0) / (H1 - H0)) * (VW - PADL - PADR);
-  const yFor = (mg: number) => PADT + (1 - mg / yMax) * (VH - PADT - PADB);
+  const level = (h: number) =>
+    placed.reduce((sum, d) => sum + (h >= d.hour ? d.mg * 0.5 ** ((h - d.hour) / HALF_LIFE) : 0), 0);
+  const atBed = Math.round(level(bed));
+  const total = placed.reduce((sum, d) => sum + d.mg, 0);
+  const top = Math.max(170, ...placed.map((d) => level(d.hour) * 1.06));
+  const zone = atBed < 25 ? "Mostly cleared" : atBed < 75 ? "Still working" : "Wide awake chemistry";
 
-  const path = (() => {
-    let d = "";
-    for (let h = H0; h <= H1; h += 0.5) d += `${h === H0 ? "M" : "L"} ${xFor(h).toFixed(1)} ${yFor(level(h)).toFixed(1)} `;
-    return d;
-  })();
-  const area = `${path} L ${xFor(H1).toFixed(1)} ${yFor(0).toFixed(1)} L ${xFor(H0).toFixed(1)} ${yFor(0).toFixed(1)} Z`;
+  const x = (h: number) => PAD.left + ((h - H0) / (H1 - H0)) * (width - PAD.left - PAD.right);
+  const y = (mg: number) => PAD.top + (1 - mg / top) * (HEIGHT - PAD.top - PAD.bottom);
 
-  const hourFromClient = (clientX: number): number => {
-    const el = wrapRef.current; if (!el) return H0;
-    const r = el.getBoundingClientRect();
-    const frac = clamp((clientX - r.left) / r.width, 0, 1);
-    const vx = frac * VW;
-    return clamp(Math.round((H0 + ((vx - PADL) / (VW - PADL - PADR)) * (H1 - H0)) * 2) / 2, H0, H1);
+  // Sample around each drink too, so the jump lands exactly on its hour.
+  const hours = [
+    ...Array.from({ length: (H1 - H0) * 4 + 1 }, (_, i) => H0 + i / 4),
+    ...placed.flatMap((d) => [d.hour - 0.001, d.hour]),
+  ].filter((h) => h >= H0).sort((a, b) => a - b);
+  const line = hours.map((h, i) => `${i ? "L" : "M"}${x(h).toFixed(1)} ${y(level(h)).toFixed(1)}`).join("");
+
+  const hourAt = (clientX: number) => {
+    const box = chart.current!.getBoundingClientRect();
+    return H0 + ((clientX - box.left - PAD.left) / (box.width - PAD.left - PAD.right)) * (H1 - H0);
   };
+  const snap = (h: number, min: number, max: number) => clamp(Math.round(h * 2) / 2, min, max);
 
-  const addDrinkAt = (kind: DrinkKind, hour: number) => {
-    const drink = DRINKS.find((d) => d.id === kind)!;
-    setPlaced((p) => [...p, { id: ++seq, mg: drink.mg, hour, kind: drink.id }]);
-    setArmed(null);
-  };
-  const onPlot = (e: React.PointerEvent) => {
-    if (!armed) return;
-    addDrinkAt(armed, hourFromClient(e.clientX));
-  };
-  const removeDrink = (id: number) => setPlaced((p) => p.filter((d) => d.id !== id));
+  /** Same drag and arrow keys for a drink and for the bed. */
+  const handle = (hour: number, min: number, max: number, set: (h: number) => void) => ({
+    role: "slider" as const,
+    "aria-valuemin": min,
+    "aria-valuemax": max,
+    "aria-valuenow": hour,
+    "aria-valuetext": fmtHour(hour),
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      grab.current = hourAt(event.clientX) - hour;
+    },
+    onPointerMove: (event: PointerEvent<HTMLElement>) => {
+      if (grab.current !== null) set(snap(hourAt(event.clientX) - grab.current, min, max));
+    },
+    onPointerUp: () => (grab.current = null),
+    onPointerCancel: () => (grab.current = null),
+    onKeyDown: (event: KeyboardEvent) => {
+      const to: Record<string, number> = { ArrowLeft: hour - 0.5, ArrowDown: hour - 0.5, ArrowRight: hour + 0.5, ArrowUp: hour + 0.5, Home: min, End: max };
+      if (!(event.key in to)) return;
+      event.preventDefault();
+      set(snap(to[event.key], min, max));
+    },
+  });
 
-  const startBedDrag = (e: React.PointerEvent) => {
-    e.stopPropagation();
-    dragging.current = true;
-    const move = (ev: PointerEvent) => { if (dragging.current) setBedH(clamp(hourFromClient(ev.clientX), 19, 24)); };
-    const up = () => { dragging.current = false; window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
-    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  const add = (drink: (typeof DRINKS)[number]) => {
+    // First open afternoon hour, so a new cup never hides under another one.
+    const taken = new Set(placed.map((d) => d.hour));
+    const hour = [15, 17, 13, 11, 9, 19, 7, 16, 14, 12, 10, 8, 18, 20].find((h) => !taken.has(h)) ?? 15;
+    setPlaced((list) => [...list, { id: ++seq, mg: drink.mg, hour, kind: drink.id }]);
+    setSaid(`${drink.label} added at ${fmtHour(hour)}. Drag it, or use the arrow keys.`);
   };
-  const zone = atBed < 25 ? { label: "Low modeled remainder", color: "#0E8A7D" } : atBed < 75 ? { label: "Moderate modeled remainder", color: "#C9760F" } : { label: "High modeled remainder", color: "#D8443B" };
+  const move = (id: number, hour: number) =>
+    setPlaced((list) => list.map((d) => (d.id === id ? { ...d, hour } : d)));
+  const remove = (id: number) => setPlaced((list) => list.filter((d) => d.id !== id));
+  const nameOf = (kind: DrinkKind) => DRINKS.find((d) => d.id === kind)!.label;
 
   return (
-    <LabShell lab="caffeine" badge={{ color: zone.color, text: `${atBed} mg @ bed` }}>
-      <LabHero
+    <LabShell lab="caffeine" badge={{ text: `${atBed} mg at bed` }}>
+      <LabBanner
         lab="caffeine"
-        kicker="Caffeine Blueprint · 08"
         title="It stays longer than the buzz"
-        subtitle="Caffeine fades in slow steps, not all at once. Tap a drink, drop it on your day, then drag your bedtime and see how much is still working while you sleep."
-        accent={ACCENT}
+        subtitle="Caffeine leaves in slow halves, not all at once. Add what you drank, drag it to when you had it, and see what's still working at bedtime."
+        value={clamp(atBed / 120, 0, 1)}
+        reading={`${atBed} mg still in you at ${fmtHour(bed)}`}
       />
-
-      <LiquidGlass radius={26} bezel={26} scale={52} style={{ padding: "14px", overflow: "hidden" }}>
-        <div className="caffeine-stage">
-          <div className="caffeine-stage-head">
-            <div><span>ACTIVE AT {fmtHour(bedH)}</span><strong style={{ color: zone.color }}>{zone.label}</strong></div>
-            <div><strong style={{ color: zone.color }}>{atBed}</strong><span>MG</span></div>
-          </div>
-
-          <AdenosineScene atBed={atBed} totalMg={totalMg} bedH={bedH} />
-
-          {/* Interactive timeline */}
-          <div ref={wrapRef} onPointerDown={onPlot} className="caffeine-chart" style={{ cursor: armed ? "copy" : "default", touchAction: "none" }}>
-          <svg viewBox={`0 0 ${VW} ${VH}`} width="100%" style={{ display: "block" }} role="img" aria-label={`Caffeine clearance curve from 6 AM to midnight. ${atBed} milligrams estimated at ${fmtHour(bedH)}.`}>
-            <defs>
-              <linearGradient id="caf-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="#F59E0B" stopOpacity="0.42" />
-                <stop offset="1" stopColor="#F59E0B" stopOpacity="0.025" />
-              </linearGradient>
-              <filter id="caf-glow"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-            </defs>
-            {[.25,.5,.75].map((n)=><line key={n} x1={PADL} y1={PADT+(VH-PADT-PADB)*n} x2={VW-PADR} y2={PADT+(VH-PADT-PADB)*n} stroke="rgba(255,255,255,.07)" />)}
-            <line x1={PADL} y1={yFor(0)} x2={VW - PADR} y2={yFor(0)} stroke="rgba(255,255,255,.2)" strokeWidth="1" />
-            <path d={area} fill="url(#caf-fill)" />
-            <path d={path} fill="none" stroke="#FBBF24" strokeWidth="2.5" strokeLinecap="round" />
-            {/* placed drink markers */}
-            {placed.map((d) => (
-              <g key={d.id} style={{ cursor: "pointer" }} onPointerDown={(e) => { e.stopPropagation(); removeDrink(d.id); }}>
-                <line x1={xFor(d.hour)} y1={yFor(0)} x2={xFor(d.hour)} y2={yFor(d.mg)} stroke="#FBBF24" strokeWidth="1" opacity="0.38" />
-                <circle cx={xFor(d.hour)} cy={yFor(d.mg)} r="9" fill="#1D2532" stroke="#FBBF24" strokeWidth="1.5" />
-                <DrinkMarker kind={d.kind} x={xFor(d.hour)} y={yFor(d.mg)} />
-              </g>
-            ))}
-            {/* bedtime flag (draggable) */}
-            <g onPointerDown={startBedDrag} style={{ cursor: "grab" }}>
-              <line x1={xFor(bedH)} y1={PADT} x2={xFor(bedH)} y2={yFor(0)} stroke="#E2E8F0" strokeWidth="1.4" strokeDasharray="2 2" opacity="0.6" />
-              <rect x={xFor(bedH) - 12} y={PADT - 2} width="24" height="15" rx="4" fill="#E2E8F0" />
-              <text x={xFor(bedH)} y={PADT + 8.5} textAnchor="middle" fontSize="8" fill="#111827" fontWeight="700">bed</text>
-              <circle cx={xFor(bedH)} cy={yFor(atBed)} r="5" fill="#111827" stroke={zone.color} strokeWidth="2.5" />
-            </g>
-            {[6, 12, 18, 24].map((h) => (
-              <text key={h} x={xFor(h)} y={VH - 8} textAnchor="middle" fontSize="8" fill="#94A3B8">
-                {h === 24 ? "12a" : h === 12 ? "12p" : h > 12 ? `${h - 12}p` : `${h}a`}
-              </text>
-            ))}
-          </svg>
-          </div>
-          <p className="caffeine-stage-hint" aria-live="polite">{armed ? "PLACE THE DRINK ON THE TIMELINE" : "DRAG BEDTIME · TAP A MARKER TO REMOVE"}</p>
-          <div className="caffeine-bedtime-control">
-            <label htmlFor="caffeine-bedtime"><span>Bedtime</span><strong>{fmtHour(bedH)}</strong></label>
-            <input id="caffeine-bedtime" type="range" min={19} max={24} step={0.5} value={bedH} onChange={(e) => setBedH(Number(e.target.value))} />
-          </div>
-        </div>
-
-        {/* Drink palette */}
-        <p className="text-xs font-semibold uppercase tracking-wider mt-4 mb-2 px-2" style={{ color: "var(--ink-soft)" }}>
-          {armed ? "Now tap your day to drop it" : "Tap a drink, then tap your day"}
-        </p>
-        <div className="caffeine-palette grid grid-cols-4 gap-2 px-2">
-          {DRINKS.map((d) => {
-            const on = armed === d.id;
-            return (
-              <button key={d.id} onClick={() => setArmed(on ? null : d.id)} aria-pressed={on}
-                className="caffeine-drink rounded-2xl py-3 lg-pill flex flex-col items-center gap-1"
-                style={{ background: on ? `${ACCENT}18` : undefined, borderColor: on ? `${ACCENT}66` : undefined }}>
-                <span className="caffeine-drink-icon"><DrinkIcon kind={d.id} /></span>
-                <span className="text-[11px] font-semibold" style={{ color: "var(--ink)" }}>{d.label}</span>
-                <span className="text-[10px]" style={{ color: "var(--ink-faint)" }}>{d.mg}mg</span>
+      <LabBody>
+        <Stage className="brew">
+          <div className="brew-add" role="group" aria-label="Add a drink">
+            {DRINKS.map((drink) => (
+              <button key={drink.id} type="button" onClick={() => add(drink)}>
+                <DrinkIcon kind={drink.id} size={30} />
+                <span>{drink.label}</span>
+                <small>{drink.mg} mg</small>
               </button>
-            );
-          })}
-        </div>
-        {placed.length > 0 && (
-          <div className="caffeine-placed mx-2 mt-3" aria-label="Placed drinks">
-            <span>Placed</span>
-            <div>
-              {placed.map((d) => {
-                const drink = DRINKS.find((item) => item.id === d.kind)!;
-                return <button key={d.id} onClick={() => removeDrink(d.id)} aria-label={`Remove ${drink.label} at ${fmtHour(d.hour)}`}>{drink.label} · {fmtHour(d.hour)} <b aria-hidden="true">×</b></button>;
-              })}
-            </div>
+            ))}
           </div>
-        )}
-        {armed && (
-          <div className="caffeine-keyboard-place mx-2 mt-3">
-            <label htmlFor="caffeine-placement-time">
-              <span>Placement time</span>
-              <strong>{fmtHour(placementH)}</strong>
-            </label>
-            <input
-              id="caffeine-placement-time"
-              type="range"
-              min={H0}
-              max={H1}
-              step={0.5}
-              value={placementH}
-              onChange={(e) => setPlacementH(Number(e.target.value))}
-            />
-            <button onClick={() => addDrinkAt(armed, placementH)} className="lg-pill rounded-full font-semibold px-4">
-              Add at {fmtHour(placementH)}
+          <p className="sr-only" aria-live="polite">{said}</p>
+
+          <div ref={chart} className="brew-chart" style={{ height: HEIGHT }}>
+            <svg width={width} height={HEIGHT} role="img" aria-label={`Caffeine in your body from 6 AM to midnight. About ${atBed} milligrams left at ${fmtHour(bed)}.`}>
+              <defs>
+                <linearGradient id="brew-fill" x2="0" y2="1">
+                  <stop stopColor="var(--lab-glow)" stopOpacity="0.5" />
+                  <stop offset="1" stopColor="var(--lab-glow)" stopOpacity="0.04" />
+                </linearGradient>
+              </defs>
+              <rect className="brew-night" x={x(bed)} y={PAD.top - 30} width={Math.max(0, x(H1) - x(bed))} height={HEIGHT - PAD.top - PAD.bottom + 30} rx="10" />
+              <path d={`${line}L${x(H1)} ${y(0)}L${x(H0)} ${y(0)}Z`} fill="url(#brew-fill)" />
+              <path className="brew-line" d={line} />
+              <line className="brew-base" x1={x(H0)} x2={x(H1)} y1={y(0)} y2={y(0)} />
+              <circle className="brew-left" cx={x(bed)} cy={y(level(bed))} r="8" />
+              {[6, 9, 12, 15, 18, 21, 24].filter((h) => width > 560 || h % 6 === 0).map((h) => (
+                <text key={h} x={x(h)} y={HEIGHT - 16} textAnchor={h === 6 ? "start" : h === 24 ? "end" : "middle"}>{fmtHour(h)}</text>
+              ))}
+            </svg>
+            {placed.map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                className="brew-cup"
+                style={{ transform: `translate(${x(d.hour)}px, ${y(level(d.hour))}px)` }}
+                aria-label={`${nameOf(d.kind)}, time you had it`}
+                {...handle(d.hour, H0, H1 - 1, (h) => move(d.id, h))}
+              >
+                <DrinkIcon kind={d.kind} size={27} />
+              </button>
+            ))}
+            <button
+              type="button"
+              className="brew-bed"
+              style={{ transform: `translateX(${x(bed)}px)` }}
+              aria-label="Bedtime"
+              {...handle(bed, 19, 24, setBed)}
+            >
+              <span><BedDouble size={20} aria-hidden="true" /> {fmtHour(bed)}</span>
             </button>
           </div>
-        )}
-        <p className="text-xs mt-2 px-2" style={{ color: "var(--ink-faint)" }}>Tap a marker or use the placed-drink list to remove it. Drag the bed flag or use the bedtime slider.</p>
-      </LiquidGlass>
 
-      <div className="grid grid-cols-3 gap-3 mt-4">
-        <StatTile value="~5 hr" label="to clear half of what you drank" accent={ACCENT} />
-        <StatTile value="~10 hr" label="until it's down to a quarter" accent={ACCENT} />
-        <StatTile value="6 hr" label="the timing tested in a 400 mg sleep study" accent={ACCENT} />
-      </div>
+          {placed.length > 0 ? (
+            <ul className="brew-list" aria-label="Drinks today">
+              {placed.map((d) => (
+                <li key={d.id}>
+                  {nameOf(d.kind)}, {fmtHour(d.hour)}
+                  <button type="button" onClick={() => remove(d.id)} aria-label={`Remove ${nameOf(d.kind)} at ${fmtHour(d.hour)}`}><X size={17} aria-hidden="true" /></button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="brew-empty">Nothing yet. Tap a drink to add it to your day.</p>
+          )}
+        </Stage>
 
-      <SciencePanel
-        accent={ACCENT}
-        intro="Caffeine works by blocking adenosine, the molecule that builds up all day and makes you sleepy. It leaves in halves: about half gone every five hours, then half of that, so an afternoon cup can still be blocking sleep signals near midnight."
-        points={[
-          { text: "Caffeine's half-life averages about 5 hours in healthy adults and varies with genetics", cite: "Institute of Medicine, 2001; Nehlig, Pharmacol Rev 2018" },
-          { text: "A 400 mg dose even 6 hours before bed measurably cut total sleep time", cite: "Drake et al., J Clin Sleep Med 2013" },
-          { text: "Pediatric guidance is that adolescents limit or avoid caffeine, partly for sleep", cite: "American Academy of Pediatrics, 2011" },
-        ]}
-        sources="A simplified decay model. Real clearance depends on your body and what else you've had."
-      />
+        <Panel
+          title={zone}
+          note="Adenosine builds up all day and makes you sleepy, but only if it can land. Caffeine fits the same receptors, so it sits down first and blocks the signal."
+        >
+          <div ref={receptors} className={`receptors ${motionActive ? "is-motion-active" : ""}`}>
+            <ReceptorStudy load={clamp(atBed / 120, 0, 1)} hasCaffeine={total > 0} />
+          </div>
+          <p className="aside">An illustration of the idea, at {fmtHour(bed)}. Real brains have far more than three receptors.</p>
+        </Panel>
+
+        <Facts
+          items={[
+            { value: "~5 hours", label: "to clear half of what you drank" },
+            { value: "~10 hours", label: "until it's down to a quarter" },
+            { value: "6 hours", label: "before bed, a big 400 mg dose still cut into sleep" },
+          ]}
+        />
+        <Science
+          intro="Caffeine works by blocking adenosine, the molecule that builds up while you're awake and makes you sleepy. It leaves in halves: about half is gone every five hours, then half of what's left. So an afternoon cup can still be blocking that signal near midnight."
+          points={[
+            { text: "Caffeine's half-life averages about 5 hours in healthy adults and varies with genetics.", cite: "Institute of Medicine, 2001", url: "https://www.ncbi.nlm.nih.gov/books/NBK223808/" },
+            { text: "A 400 mg dose, even 6 hours before bed, measurably cut total sleep time.", cite: "Drake et al., J Clin Sleep Med 2013", url: "https://pubmed.ncbi.nlm.nih.gov/24235903/" },
+            { text: "Pediatricians recommend that teens limit or avoid caffeine, partly because of sleep.", cite: "American Academy of Pediatrics, 2011", url: "https://pubmed.ncbi.nlm.nih.gov/21624882/" },
+          ]}
+          note="A simplified model. How fast you really clear it depends on your body and what else you've had."
+        />
+      </LabBody>
     </LabShell>
   );
 }

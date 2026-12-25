@@ -1,0 +1,85 @@
+/* ─── The Health Blueprint design system ─────────────────────────────────────
+   Loaded last, so these tokens and rules win over the older layers.
+   Type: straight for reading, rounded for headlines and numbers.
+   Color: a near-white page; each lab brings one color family (labs-meta).
+   Motion: one ease for arrivals, one for movement, one spring for touch. */
+@font-face {
+  /* Arial, reshaped to Google Sans Flex, so nothing moves when the font lands. */
+  font-family: "Flex Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("Roboto");
+  size-adjust: 99.8%;
+  ascent-override: 97%;
+  descent-override: 29%;
+  line-gap-override: 0%;
+}
+:root {
+  --background: #f6f7f9;
+  --canvas: #f6f7f9;
+  --canvas-alt: #eceff3;
+  --surface: #ffffff;
+  --foreground: #12212b;
+  --ink: #12212b;
+  --ink-soft: #4a5b66;
+  --ink-faint: #5a6a75;
+  --hairline: rgba(18, 33, 43, 0.1);
+  --teal: #0b7a6e;
+  --teal-deep: #075e57;
+  --good: #0b7a6e;
+  --warn: #9a5200;
+  --bad: #c2352c;
+
+  --r-sm: 12px;
+  --r-md: 20px;
+  --r-lg: 28px;
+  --r-xl: 36px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A settle with about 1% overshoot, and a livelier one for things you press. */
+  --spring-soft: linear(0, 0.051, 0.169, 0.313, 0.458, 0.59, 0.703, 0.794, 0.864, 0.916, 0.953, 0.978, 0.994, 1.004, 1.009, 1.011, 1.011, 1.01, 1.008, 1.007, 1.005, 1.004, 1.003, 1.002, 1);
+  --spring-lively: linear(0, 0.067, 0.223, 0.414, 0.603, 0.767, 0.896, 0.988, 1.045, 1.075, 1.084, 1.079, 1.066, 1.05, 1.034, 1.02, 1.009, 1.001, 0.996, 0.994, 0.993, 0.993, 0.994, 0.996, 0.997, 0.998, 0.999, 1);
+
+  --font-sans: var(--font-sans-flex), "Flex Fallback", system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: normal;
+  font-synthesis-weight: none;
+  font-variation-settings: "ROND" 0;
+  color: var(--ink);
+  background: var(--canvas);
+}
+h1,
+h2,
+h3,
+.round,
+.tabular-nums {
+  font-variation-settings: "ROND" 100;
+}
+button,
+[role="button"],
+[role="slider"] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+::selection {
+  background: #cfe0ff;
+  color: var(--ink);
+}
+/* Parked off screen without its shadow leaking into the corner of the page. */
+.skip-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  box-shadow: none;
+}
+.skip-link:focus {
+  box-shadow: 0 10px 24px -14px rgb(11 26 43 / 0.65);
+}

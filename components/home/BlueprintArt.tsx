@@ -20,7 +20,7 @@ export default function BlueprintArt({
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const { paused, reduced: prefersReducedMotion, register } = useCoverMotion();
+  const { paused, reduced: prefersReducedMotion } = useCoverMotion();
   const still = reduced || prefersReducedMotion || paused;
 
   useEffect(() => {
@@ -34,10 +34,6 @@ export default function BlueprintArt({
     observer.observe(root.current);
     return () => observer.disconnect();
   }, []);
-
-  useEffect(() => {
-    if (visible) return register();
-  }, [visible, register]);
 
   return (
     <div

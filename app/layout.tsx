@@ -1,20 +1,27 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, Geist_Mono } from 'next/font/google'
+import { Google_Sans_Flex } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
 import { CoverMotionProvider } from '@/components/home/CoverMotion'
 import './globals.css'
 import './editorial.css'
 import './lab-visuals.css'
+import './objects.css'
+import './system.css'
+import './home.css'
+import './labs.css'
+import './sports.css'
+import './pages.css'
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-});
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-});
+// Straight for reading, rounded for headlines and numbers. The rounding is an
+// axis of the same file, so it costs one download.
+const sans = Google_Sans_Flex({
+  subsets: ['latin'],
+  axes: ['ROND'],
+  variable: '--font-sans-flex',
+  // Next has no metrics for this font yet. system.css has a matched fallback.
+  adjustFontFallback: false,
+})
 
 const TITLE = `${SITE_NAME} · An Interactive Public Health Platform`
 const DESCRIPTION =
@@ -47,9 +54,10 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#f7f8fa',
+  themeColor: '#f6f7f9',
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
 }
 
 export default function RootLayout({
@@ -58,7 +66,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${geistMono.variable} bg-background`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${sans.variable} bg-background`}>
       <body className="font-sans antialiased">
         <a href="#main-content" className="skip-link">Skip to main content</a>
         <CoverMotionProvider>{children}</CoverMotionProvider>

@@ -73,9 +73,9 @@ function FocusGame({ difficulty, finish }: GameApi) {
   );
 
   return (
-    <div className="rounded p-6" style={{ backgroundColor: "#fff", border: "1px solid #E5E0D8" }}>
+    <div className="game-board">
       <style>{`@keyframes focSway { 0%,100%{transform:rotate(-1.4deg)} 50%{transform:rotate(1.4deg)} }`}</style>
-      <p className="text-sm text-center mb-4" style={{ color: "#4A5568" }}>
+      <p className="text-sm text-center mb-4" style={{ color: "var(--ink-soft)" }}>
         {started ? `Round ${round + 1} of ${ROUNDS}. Find the odd letter.` : "One letter is different. Tap it fast. Five rounds."}
       </p>
 
@@ -101,9 +101,9 @@ function FocusGame({ difficulty, finish }: GameApi) {
               style={{
                 aspectRatio: "1 / 1",
                 borderRadius: "5px",
-                border: "1px solid #E5E0D8",
-                backgroundColor: "#F9F7F2",
-                color: "#001A33",
+                border: "1px solid var(--hairline)",
+                backgroundColor: "var(--canvas)",
+                color: "var(--lab-ink)",
                 fontSize: cfg.n > 6 ? "15px" : "20px",
                 fontWeight: 700,
                 cursor: "pointer",
@@ -118,8 +118,8 @@ function FocusGame({ difficulty, finish }: GameApi) {
       {!started && (
         <button
           onClick={begin}
-          className="w-full rounded text-sm font-semibold"
-          style={{ backgroundColor: "#001A33", color: "#fff", padding: "13px", minHeight: "44px" }}
+          className="button button-ink w-full"
+          style={{ backgroundColor: "var(--lab-ink)", color: "#fff", padding: "13px", minHeight: "44px" }}
         >
           Start
         </button>

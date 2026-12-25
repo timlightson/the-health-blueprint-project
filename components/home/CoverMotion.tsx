@@ -14,47 +14,41 @@ import { useReducedMotion } from "@/hooks/use-reduced-motion";
 const CoverMotionContext = createContext({
   paused: false,
   reduced: false,
-  register: (): (() => void) => () => {},
+  toggle: () => {},
 });
 
+/** Whether the 3D objects may drift on their own. One switch for the site. */
 export function CoverMotionProvider({ children }: { children: ReactNode }) {
   const reduced = useReducedMotion();
   const [paused, setPaused] = useState(false);
-  const [visible, setVisible] = useState(0);
-  const register = useCallback(() => {
-    setVisible((count) => count + 1);
-    return () => setVisible((count) => count - 1);
-  }, []);
-  const value = useMemo(
-    () => ({ paused, reduced, register }),
-    [paused, reduced, register],
-  );
-
-  return (
-    <CoverMotionContext.Provider value={value}>
-      {children}
-      {visible > 0 && !reduced && (
-        <button
-          type="button"
-          className="cover-motion-control"
-          onClick={() => setPaused((value) => !value)}
-          aria-label={
-            paused ? "Play cover animations" : "Pause cover animations"
-          }
-          title={paused ? "Play cover animations" : "Pause cover animations"}
-        >
-          {paused ? (
-            <Play size={17} aria-hidden="true" />
-          ) : (
-            <Pause size={17} aria-hidden="true" />
-          )}
-          <span>{paused ? "Play artwork" : "Pause artwork"}</span>
-        </button>
-      )}
-    </CoverMotionContext.Provider>
-  );
+  const toggle = useCallback(() => setPaused((value) => !value), []);
+  const value = useMemo(() => ({ paused, reduced, toggle }), [paused, reduced, toggle]);
+  return <CoverMotionContext.Provider value={value}>{children}</CoverMotionContext.Provider>;
 }
 
 export function useCoverMotion() {
   return useContext(CoverMotionContext);
+}
+
+/**
+ * Stops the artwork from moving. Lives in the corner of whatever is moving
+ * instead of floating over the page. Hidden when the device already asks for
+ * less motion, since nothing drifts then.
+ */
+export function MotionToggle({ className = "" }: { className?: string }) {
+  const { paused, reduced, toggle } = useCoverMotion();
+  if (reduced) return null;
+  const label = paused ? "Play moving artwork" : "Pause moving artwork";
+  const Icon = paused ? Play : Pause;
+  return (
+    <button
+      type="button"
+      className={`motion-toggle ${className}`}
+      onClick={toggle}
+      aria-label={label}
+      title={label}
+    >
+      <Icon size={17} fill="currentColor" strokeWidth={1.5} aria-hidden="true" />
+    </button>
+  );
 }

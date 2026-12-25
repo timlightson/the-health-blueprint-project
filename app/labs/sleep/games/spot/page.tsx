@@ -222,29 +222,29 @@ function SpotGame({ difficulty, finish }: GameApi) {
   const pct = Math.max(0, (timeLeft / cfg.time) * 100);
 
   return (
-    <div className="rounded p-6" style={{ backgroundColor: "#fff", border: "1px solid #E5E0D8" }}>
+    <div className="game-board">
       {phase === "idle" ? (
         <>
-          <p className="text-sm text-center mb-4" style={{ color: "#4A5568" }}>
+          <p className="text-sm text-center mb-4" style={{ color: "var(--ink-soft)" }}>
             Two pictures, five differences. Tap each difference on either picture before the timer runs out.
           </p>
           <button
             onClick={begin}
-            className="w-full rounded text-sm font-semibold"
-            style={{ backgroundColor: "#001A33", color: "#fff", padding: "13px", minHeight: "44px" }}
+            className="button button-ink w-full"
+            style={{ backgroundColor: "var(--lab-ink)", color: "#fff", padding: "13px", minHeight: "44px" }}
           >
             Start
           </button>
         </>
       ) : (
         <>
-          <div className="flex justify-between text-xs mb-2" style={{ color: "#9CA3AF" }}>
+          <div className="flex justify-between text-xs mb-2" style={{ color: "var(--ink-soft)" }}>
             <span>
               {found.length}/{TARGET} found
             </span>
             <span>{Math.ceil(timeLeft)}s left</span>
           </div>
-          <div className="rounded-full overflow-hidden mb-4" style={{ height: "6px", backgroundColor: "#E5E0D8" }}>
+          <div className="rounded-full overflow-hidden mb-4" style={{ height: "6px", backgroundColor: "var(--hairline)" }}>
             <div
               style={{
                 width: `${pct}%`,

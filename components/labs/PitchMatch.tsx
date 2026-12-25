@@ -2,23 +2,23 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Play, RotateCcw, Volume2 } from "lucide-react";
-import LiquidGlass from "@/components/labs/LiquidGlass";
+import { Stage } from "@/components/labs/kit";
 import { playTone, beep, type Tone } from "@/components/labs/audio";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 // ─── Pitch Match — hear a tone, rebuild it from memory ───────────────────────
-// The dialed.gg mechanic: perceive, recreate, get scored. Humans don't carry
-// absolute pitch (roughly 1 in 10,000 does), so every round is a fight between
+// Perceive, recreate, get scored. Humans don't carry
+// absolute pitch (even most musicians don't), so every round is a fight between
 // your ear and your memory. The surface IS the instrument: touch it and it
 // sings at wherever your finger is.
 
-const TEAL = "#0E8A7D";
 const ROUNDS = 5;
 const F_MIN = 110; // A2
 const OCTAVES = 3; // up to A5 (880 Hz)
 
 const fracToFreq = (frac: number) => F_MIN * Math.pow(2, frac * OCTAVES);
 const freqToFrac = (hz: number) => Math.log2(hz / F_MIN) / OCTAVES;
+const tier = (score: number) => (score >= 65 ? "good" : score >= 30 ? "ok" : "off");
 const cents = (guess: number, target: number) => Math.round(1200 * Math.log2(guess / target));
 const roundScore = (c: number) => Math.max(0, Math.round(100 - Math.abs(c) / 6));
 
@@ -162,172 +162,100 @@ export default function PitchMatch() {
   const last = results[results.length - 1];
   const avg = results.length ? Math.round(results.reduce((a, b) => a + b.score, 0) / results.length) : 0;
 
-  // Live waveform: spatial frequency follows the guess, glow follows play state.
+  // The drawn wave gets tighter as the pitch goes up. toFixed keeps the server
+  // and browser markup identical.
   const cycles = 2.5 + frac * 13;
-  const wavePath = (() => {
-    // toFixed keeps SSR and client HTML byte-identical — Math.sin can differ
-    // in the last float digit between Node and the browser.
-    let d = "M 0 60 ";
-    for (let x = 0; x <= 600; x += 6) {
-      d += `L ${x} ${(60 - Math.sin((x / 600) * Math.PI * 2 * cycles) * 34).toFixed(2)} `;
-    }
-    return d;
-  })();
+  let wave = "M-60 60";
+  for (let x = -60; x <= 660; x += 5)
+    wave += `L${x} ${(60 - Math.sin((x / 600) * Math.PI * 2 * cycles) * 36).toFixed(2)}`;
 
   return (
-    <LiquidGlass radius={26} bezel={26} scale={52} style={{ padding: "14px" }}>
-      {/* Deep instrument panel — the dialed look */}
-      <div
-        className="relative overflow-hidden select-none"
-        style={{ borderRadius: 18, background: "radial-gradient(120% 90% at 50% 0%, #101426 0%, #05070F 70%)", minHeight: 380 }}
-      >
-        {/* Live waveform */}
-        <svg viewBox="0 0 600 120" width="100%" aria-hidden="true"
-          style={{ position: "absolute", top: "50%", left: 0, transform: "translateY(-50%)", opacity: phase === "results" ? 0.25 : 0.9, transition: "opacity 0.4s ease" }}>
-          <defs>
-            <linearGradient id="pm-wave" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stopColor="#2DD4BF" />
-              <stop offset="0.5" stopColor="#818CF8" />
-              <stop offset="1" stopColor="#A78BFA" />
-            </linearGradient>
-            <filter id="pm-glow" x="-20%" y="-120%" width="140%" height="340%">
-              <feGaussianBlur stdDeviation="6" />
-            </filter>
-          </defs>
-          <path d={wavePath} fill="none" stroke="url(#pm-wave)" strokeWidth="5" filter="url(#pm-glow)" opacity={playing ? 0.9 : 0.35} style={{ transition: "opacity 0.3s ease" }} />
-          <path d={wavePath} fill="none" stroke="url(#pm-wave)" strokeWidth="1.8" strokeLinecap="round">
-            {!reduced && playing && (
-              <animateTransform attributeName="transform" type="translate" from="0 0" to="-46 0" dur="0.9s" repeatCount="indefinite" />
-            )}
-          </path>
+    <Stage className="pitch">
+      {(phase === "listen" || phase === "guess") && (
+        <svg className={`pitch-wave ${playing && !reduced ? "is-playing" : ""}`} viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
+          <path d={wave} vectorEffect="non-scaling-stroke" />
         </svg>
+      )}
 
-        {/* INTRO */}
-        {phase === "intro" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em]" style={{ color: "#818CF8" }}>Pitch Match · 5 rounds</p>
-            <h3 className="text-3xl font-bold mt-2 text-white" style={{ letterSpacing: "-0.02em" }}>Rebuild the pitch</h3>
-            <p className="text-sm mt-3 mb-6" style={{ color: "#94A3B8", maxWidth: 340, lineHeight: 1.55 }}>
-              You'll hear one tone. Hold it in your head, then touch the surface and slide until it sounds right. Almost nobody has absolute pitch. Let's see what your ear can do.
-            </p>
-            <button onClick={() => { setResults([]); startRound(0); }}
-              className="rounded-full font-semibold px-7 flex items-center gap-2"
-              style={{ minHeight: 50, background: "linear-gradient(160deg, #A78BFA, #7C3AED)", color: "#fff", boxShadow: "0 10px 30px -8px rgba(124,58,237,0.7)" }}>
-              <Play className="w-4 h-4" /> Start
-            </button>
-            <p className="text-[11px] mt-4" style={{ color: "#475569" }}>Sound on. Headphones make it fairer.</p>
-          </div>
-        )}
+      {phase === "intro" && (
+        <div className="stage-center">
+          <h2>Rebuild the pitch.</h2>
+          <p>
+            You&apos;ll hear one tone. Hold it in your head, then touch the screen and slide until it sounds the same.
+            Almost nobody can name a note cold, so this is your ear against your memory.
+          </p>
+          <button type="button" className="button button-glow" onClick={() => { setResults([]); startRound(0); }}>
+            <Play size={17} fill="currentColor" aria-hidden="true" /> Play the first tone
+          </button>
+          <p className="stage-note">Sound on. Headphones make it fairer.</p>
+        </div>
+      )}
 
-        {/* LISTEN */}
-        {phase === "listen" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <p className="text-xs font-semibold tabular-nums" style={{ color: "#64748B" }}>{round + 1} / {ROUNDS}</p>
-            <div className="text-5xl font-bold text-white mt-2" style={{ letterSpacing: "-0.03em" }}>Listen…</div>
-            <p className="text-sm mt-2" style={{ color: "#94A3B8" }}>Lock this tone into your memory.</p>
-          </div>
-        )}
+      {phase === "listen" && (
+        <div className="stage-center">
+          <h2>Listen.</h2>
+          <p>Tone {round + 1} of {ROUNDS}. Lock it into your memory.</p>
+        </div>
+      )}
 
-        {/* GUESS — the instrument surface */}
-        {phase === "guess" && (
-          <div className="absolute inset-0 flex flex-col">
-            <div className="flex items-center justify-between px-4 pt-3">
-              <span className="text-xs font-semibold tabular-nums" style={{ color: "#64748B" }}>{round + 1} / {ROUNDS}</span>
-              <button onClick={replay} disabled={replaysLeft <= 0}
-                className="text-xs font-semibold rounded-full px-3 py-2 flex items-center gap-1.5"
-                style={{ color: replaysLeft > 0 ? "#A78BFA" : "#3F4A63", border: `1px solid ${replaysLeft > 0 ? "#A78BFA55" : "#1E2842"}`, minHeight: 36 }}>
-                <Volume2 className="w-3.5 h-3.5" /> hear it again ({replaysLeft})
-              </button>
-            </div>
-            <div
-              ref={surfRef}
-              onPointerDown={onSurfaceDown}
-              onKeyDown={onSurfaceKey}
-              tabIndex={0}
-              role="slider"
-              aria-label="Pitch surface. Drag up for higher, down for lower. Space plays your guess, Enter locks it in."
-              aria-valuemin={F_MIN}
-              aria-valuemax={880}
-              aria-valuenow={Math.round(guessHz)}
-              aria-valuetext={`${guessHz.toFixed(1)} hertz`}
-              className="flex-1 relative"
-              style={{ touchAction: "none", cursor: "ns-resize", outlineOffset: -4 }}
-            >
-              {/* guide line at finger height */}
-              <div style={{ position: "absolute", left: 0, right: 0, top: `${(1 - frac) * 100}%`, height: 2, background: "linear-gradient(90deg, transparent, #A78BFA88 20%, #A78BFA88 80%, transparent)", pointerEvents: "none" }} />
-              <div className="absolute inset-x-0 bottom-4 text-center pointer-events-none">
-                <div className="text-6xl font-bold text-white tabular-nums" style={{ letterSpacing: "-0.03em", opacity: touched ? 1 : 0.35 }}>
-                  {guessHz.toFixed(2).replace(/\.00$/, "")}<span className="text-2xl font-semibold" style={{ color: "#818CF8" }}> Hz</span>
-                </div>
-                <p className="text-xs mt-1" style={{ color: "#64748B" }}>
-                  {touched ? "release, then lock it in" : "touch and slide to find the tone"}
-                </p>
-              </div>
-            </div>
-            <div className="px-4 pb-4">
-              <button onClick={lockIn} disabled={!touched}
-                className="w-full rounded-full font-semibold"
-                style={{ minHeight: 48, background: touched ? "linear-gradient(160deg, #A78BFA, #7C3AED)" : "#161D33", color: touched ? "#fff" : "#3F4A63", boxShadow: touched ? "0 10px 26px -8px rgba(124,58,237,0.7)" : "none", transition: "all 0.3s ease" }}>
-                Lock it in
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* REVEAL */}
-        {phase === "reveal" && last && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-            <p className="text-xs font-semibold tabular-nums" style={{ color: "#64748B" }}>{round + 1} / {ROUNDS}</p>
-            <div className="text-6xl font-bold tabular-nums mt-1" style={{ color: last.score >= 65 ? "#2DD4BF" : last.score >= 30 ? "#FBBF24" : "#F87171", letterSpacing: "-0.03em" }}>
-              {last.score}
-            </div>
-            <p className="text-sm font-semibold mt-0.5 text-white">
-              {Math.abs(last.off) < 10 ? "dead on" : `${Math.abs(last.off)} cents ${last.off > 0 ? "sharp" : "flat"}`}
-            </p>
-            {/* target vs guess strip */}
-            <div className="relative mt-5 rounded-full" style={{ width: 250, height: 10, background: "#161D33" }} aria-hidden="true">
-              <span style={{ position: "absolute", top: -3, bottom: -3, width: 3, borderRadius: 2, left: `${freqToFrac(last.target) * 100}%`, background: TEAL, boxShadow: `0 0 8px ${TEAL}` }} />
-              <span style={{ position: "absolute", top: -3, bottom: -3, width: 3, borderRadius: 2, left: `${freqToFrac(last.guess) * 100}%`, background: "#A78BFA", boxShadow: "0 0 8px #A78BFA" }} />
-            </div>
-            <div className="flex gap-5 mt-2 text-xs tabular-nums">
-              <button onClick={() => beep(last.target, 700, 0.11)} className="font-semibold" style={{ color: TEAL, minHeight: 44 }}>
-                ▶ target {Math.round(last.target)} Hz
-              </button>
-              <button onClick={() => beep(last.guess, 700, 0.11)} className="font-semibold" style={{ color: "#A78BFA", minHeight: 44 }}>
-                ▶ you {Math.round(last.guess)} Hz
-              </button>
-            </div>
-            <button onClick={nextOrFinish} className="mt-5 rounded-full font-semibold px-7"
-              style={{ minHeight: 46, background: "linear-gradient(160deg, #A78BFA, #7C3AED)", color: "#fff" }}>
-              {round + 1 >= ROUNDS ? "See your score" : "Next round"}
+      {phase === "guess" && (
+        <div className="pitch-play">
+          <div className="hud">
+            <span>Tone {round + 1} of {ROUNDS}</span>
+            <button type="button" className="pitch-replay" onClick={replay} disabled={replaysLeft <= 0}>
+              <Volume2 size={18} aria-hidden="true" /> {replaysLeft > 0 ? "Hear it once more" : "No replays left"}
             </button>
           </div>
-        )}
-
-        {/* RESULTS */}
-        {phase === "results" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em]" style={{ color: "#818CF8" }}>Final score</p>
-            <div className="text-7xl font-bold tabular-nums mt-1 text-white" style={{ letterSpacing: "-0.04em" }}>{avg}</div>
-            <p className="text-base font-semibold mt-1" style={{ color: "#2DD4BF" }}>{grade(avg)}</p>
-            <div className="flex gap-1.5 mt-4" aria-hidden="true">
-              {results.map((r, i) => (
-                <span key={i} className="rounded-full text-[11px] font-bold tabular-nums flex items-center justify-center"
-                  style={{ width: 34, height: 34, background: "#161D33", color: r.score >= 65 ? "#2DD4BF" : r.score >= 30 ? "#FBBF24" : "#F87171" }}>
-                  {r.score}
-                </span>
-              ))}
+          <div
+            ref={surfRef}
+            className="pitch-surface"
+            onPointerDown={onSurfaceDown}
+            onKeyDown={onSurfaceKey}
+            tabIndex={0}
+            role="slider"
+            aria-label="Pitch. Up is higher, down is lower. Space plays your guess, Enter locks it in."
+            aria-valuemin={F_MIN}
+            aria-valuemax={880}
+            aria-valuenow={Math.round(guessHz)}
+            aria-valuetext={`${guessHz.toFixed(0)} hertz`}
+          >
+            <i className="pitch-line" style={{ top: `${(1 - frac) * 100}%` }} />
+            <div className={`pitch-read ${touched ? "" : "is-idle"}`}>
+              <strong className="round">{guessHz.toFixed(0)} <small>Hz</small></strong>
+              <span>{touched ? "Let go when it sounds right" : "Touch and slide up or down"}</span>
             </div>
-            <p className="text-xs mt-4" style={{ color: "#64748B", maxWidth: 320, lineHeight: 1.5 }}>
-              Pitch memory fades in seconds unless you rehearse it. That's normal. True absolute pitch is roughly 1 in 10,000 people.
-            </p>
-            <button onClick={restart} className="mt-5 rounded-full font-semibold px-7 flex items-center gap-2"
-              style={{ minHeight: 46, background: "linear-gradient(160deg, #A78BFA, #7C3AED)", color: "#fff" }}>
-              <RotateCcw className="w-4 h-4" /> Run it back
-            </button>
           </div>
-        )}
-      </div>
-    </LiquidGlass>
+          <button type="button" className="button button-glow pitch-lock" onClick={lockIn} disabled={!touched}>Lock it in</button>
+        </div>
+      )}
+
+      {phase === "reveal" && last && (
+        <div className="stage-center">
+          <strong className={`figure round is-${tier(last.score)}`}>{last.score}</strong>
+          <p>{Math.abs(last.off) < 10 ? "Dead on." : `You were ${Math.abs(last.off)} cents ${last.off > 0 ? "too high" : "too low"}. A piano key is 100.`}</p>
+          <div className="pitch-strip" aria-hidden="true">
+            <i style={{ left: `${freqToFrac(last.target) * 100}%` }} />
+            <i className="is-guess" style={{ left: `${freqToFrac(last.guess) * 100}%` }} />
+          </div>
+          <div className="pitch-pair">
+            <button type="button" onClick={() => beep(last.target, 700, 0.11)}><Play size={15} fill="currentColor" aria-hidden="true" /> The tone, {Math.round(last.target)} Hz</button>
+            <button type="button" className="is-guess" onClick={() => beep(last.guess, 700, 0.11)}><Play size={15} fill="currentColor" aria-hidden="true" /> Yours, {Math.round(last.guess)} Hz</button>
+          </div>
+          <button type="button" className="button button-glow" onClick={nextOrFinish}>{round + 1 >= ROUNDS ? "See your score" : "Next tone"}</button>
+        </div>
+      )}
+
+      {phase === "results" && (
+        <div className="stage-center">
+          <strong className="figure round">{avg}</strong>
+          <h2 className="stage-verdict">{grade(avg)}</h2>
+          <ol className="pitch-scores" aria-label="Score for each tone">
+            {results.map((r, i) => <li key={i} className={`round is-${tier(r.score)}`}>{r.score}</li>)}
+          </ol>
+          <p>Holding on to a pitch is hard. Even among music students, only about 1 in 25 has absolute pitch.</p>
+          <button type="button" className="button button-glow" onClick={restart}><RotateCcw size={17} aria-hidden="true" /> Run it back</button>
+        </div>
+      )}
+    </Stage>
   );
 }

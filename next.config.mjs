@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Lets a homepage card grow into its lab's header during navigation.
+  experimental: { viewTransition: true },
   images: {
     unoptimized: true,
   },

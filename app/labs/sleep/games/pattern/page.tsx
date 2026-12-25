@@ -132,8 +132,8 @@ function PatternGame({ difficulty, finish }: GameApi) {
   const linePts = shown.map((i) => `${DOTS[i].x},${DOTS[i].y}`).join(" ");
 
   return (
-    <div className="rounded p-6" style={{ backgroundColor: "#fff", border: "1px solid #E5E0D8" }}>
-      <p className="text-sm text-center mb-4" style={{ color: "#4A5568" }}>
+    <div className="game-board">
+      <p className="text-sm text-center mb-4" style={{ color: "var(--ink-soft)" }}>
         {phase === "idle" && `Watch the ${cfg.len}-dot pattern, then drag through the same dots. Three rounds.`}
         {phase === "demo" && `Round ${round + 1} of ${ROUNDS}. Watch the pattern.`}
         {phase === "input" && `Round ${round + 1} of ${ROUNDS}. Drag through it.`}
@@ -171,7 +171,7 @@ function PatternGame({ difficulty, finish }: GameApi) {
                   cx={d.x}
                   cy={d.y}
                   r={on ? 16 : 11}
-                  fill={on ? lineCol : "#E5E0D8"}
+                  fill={on ? lineCol : "var(--hairline)"}
                   style={{ transition: "r 0.12s ease, fill 0.12s ease" }}
                 />
               </g>
@@ -183,8 +183,8 @@ function PatternGame({ difficulty, finish }: GameApi) {
       {phase === "idle" && (
         <button
           onClick={startRound}
-          className="w-full rounded text-sm font-semibold"
-          style={{ backgroundColor: "#001A33", color: "#fff", padding: "13px", minHeight: "44px" }}
+          className="button button-ink w-full"
+          style={{ backgroundColor: "var(--lab-ink)", color: "#fff", padding: "13px", minHeight: "44px" }}
         >
           Start
         </button>
@@ -192,8 +192,8 @@ function PatternGame({ difficulty, finish }: GameApi) {
       {phase === "input" && (
         <button
           onClick={() => runDemo(pattern)}
-          className="w-full rounded text-sm font-semibold"
-          style={{ backgroundColor: "#F0EDE6", color: "#4A5568", padding: "11px", minHeight: "44px" }}
+          className="button button-ink w-full"
+          style={{ backgroundColor: "var(--canvas-alt)", color: "var(--ink-soft)", padding: "11px", minHeight: "44px" }}
         >
           Watch again
         </button>

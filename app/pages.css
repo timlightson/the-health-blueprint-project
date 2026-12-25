@@ -1,0 +1,700 @@
+/* ─── Learn, articles, About, Links, Project, and the game pages ─────────── */
+.page-head {
+  position: relative;
+  padding: 88px 0 56px;
+}
+.page-head h1 {
+  max-width: 15ch;
+  font-size: clamp(48px, 7.6vw, 108px);
+  font-weight: 640;
+  line-height: 0.96;
+  letter-spacing: -0.048em;
+}
+.page-head p {
+  margin-top: 26px;
+  max-width: 44ch;
+  font-size: 21px;
+  line-height: 1.48;
+  color: var(--ink-soft);
+}
+.page-head .button {
+  margin-top: 28px;
+}
+.page-head .motion-toggle {
+  position: absolute;
+  right: 0;
+  bottom: 56px;
+}
+.stories {
+  display: grid;
+  gap: 16px;
+  padding-bottom: 72px;
+}
+.story {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 44%;
+  min-height: 400px;
+  border-radius: var(--r-xl);
+  color: var(--lab-ink);
+  background: var(--lab-tile);
+  transition: transform 0.16s var(--ease-out);
+}
+.story:active {
+  transform: scale(0.99);
+}
+.story:focus-visible {
+  outline: 3px solid var(--lab-accent);
+  outline-offset: 4px;
+  border-radius: var(--r-xl);
+}
+.story-words {
+  padding: 48px 0 44px clamp(28px, 4.4vw, 60px);
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.story-words > span {
+  font-size: 16px;
+  font-weight: 540;
+}
+.story h2 {
+  margin: 12px 0 16px;
+  max-width: 15ch;
+  font-size: clamp(34px, 4.5vw, 62px);
+  font-weight: 640;
+  line-height: 1;
+  letter-spacing: -0.043em;
+}
+.story p {
+  max-width: 40ch;
+  font-size: 19px;
+  line-height: 1.45;
+}
+.story b {
+  margin-top: auto;
+  padding-top: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.story b svg {
+  transition: transform 0.3s var(--spring-soft);
+}
+.story-object {
+  position: relative;
+}
+
+.article {
+  width: min(720px, calc(100% - 40px));
+  margin-inline: auto;
+  padding: 56px 0 72px;
+}
+.article-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 560;
+  color: var(--lab-accent);
+}
+.article h1 {
+  margin-top: 14px;
+  font-size: clamp(42px, 7vw, 78px);
+  font-weight: 640;
+  line-height: 0.98;
+  letter-spacing: -0.046em;
+}
+.article header p {
+  margin-top: 20px;
+  font-size: 16px;
+  color: var(--ink-soft);
+}
+.article-opening {
+  margin-top: 44px;
+  font-size: 23px;
+  line-height: 1.5;
+}
+.article-answer {
+  margin: 40px 0 8px;
+  padding: 32px 34px;
+  border-radius: var(--r-lg);
+  font-size: clamp(26px, 3.4vw, 36px);
+  font-weight: 620;
+  line-height: 1.14;
+  letter-spacing: -0.034em;
+  font-variation-settings: "ROND" 100;
+  color: var(--lab-ink);
+  background: var(--lab-tile);
+  text-wrap: balance;
+}
+.article section h2 {
+  margin-top: 48px;
+  font-size: clamp(26px, 3.3vw, 34px);
+  font-weight: 620;
+  line-height: 1.12;
+  letter-spacing: -0.033em;
+}
+.article section p {
+  margin-top: 13px;
+  font-size: 20px;
+  line-height: 1.62;
+}
+.article-lab {
+  margin-top: 64px;
+  display: grid;
+  grid-template-columns: 1fr 42%;
+  min-height: 300px;
+  border-radius: var(--r-lg);
+  color: var(--lab-ink);
+  background: var(--lab-tile);
+}
+.article-lab > span:first-child {
+  padding: 34px 0 34px 34px;
+}
+.article-lab strong {
+  display: block;
+  font-size: 30px;
+  font-weight: 640;
+  line-height: 1.06;
+  letter-spacing: -0.036em;
+  font-variation-settings: "ROND" 100;
+}
+.article-lab strong + span {
+  display: block;
+  margin: 12px 0 22px;
+  font-size: 16.5px;
+  line-height: 1.45;
+}
+.article-object {
+  position: relative;
+}
+.article footer {
+  margin-top: 48px;
+}
+.article footer h2 {
+  font-size: 21px;
+  font-weight: 600;
+}
+.article footer li {
+  margin-top: 8px;
+}
+
+.about section,
+.project section {
+  padding-block: 56px;
+}
+.about section > h2,
+.about-why h2,
+.project section > h2 {
+  font-size: clamp(34px, 4.6vw, 62px);
+  font-weight: 640;
+  line-height: 1;
+  letter-spacing: -0.042em;
+  max-width: 17ch;
+}
+.about-why {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px 72px;
+  align-items: center;
+}
+.about-object {
+  position: relative;
+  height: 460px;
+  border-radius: var(--r-xl);
+  background: var(--lab-tile);
+}
+.about-why p,
+.about-end > p {
+  margin-top: 20px;
+  max-width: 48ch;
+  font-size: 20px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+.about-rules,
+.project-steps {
+  margin-top: 40px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px 72px;
+}
+.project-steps {
+  grid-template-columns: repeat(3, 1fr);
+}
+.about-rules h3,
+.project-steps h3 {
+  font-size: 26px;
+  font-weight: 620;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+}
+.about-rules p,
+.project-steps p {
+  margin-top: 9px;
+  max-width: 44ch;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.about-end > div {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.about-end > p.about-note {
+  margin-top: 40px;
+  font-size: 16px;
+  max-width: 62ch;
+}
+.project-open {
+  min-height: 46px;
+  padding-inline: 20px;
+  font-size: 15.5px;
+}
+.project-labs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.links {
+  width: min(560px, calc(100% - 24px));
+  margin-inline: auto;
+  padding: 52px 0 40px;
+  text-align: center;
+}
+.links header svg {
+  margin-inline: auto;
+}
+.links h1 {
+  margin-top: 18px;
+  font-size: 34px;
+  font-weight: 640;
+  line-height: 1;
+  letter-spacing: -0.042em;
+}
+.links header p {
+  margin: 9px 0 28px;
+  font-size: 17.5px;
+  color: var(--ink-soft);
+}
+.links-lead {
+  display: grid;
+  grid-template-columns: 1fr 176px;
+  align-items: center;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  text-align: left;
+  color: var(--lab-ink);
+  background: var(--lab-tile);
+  transition: transform 0.14s var(--ease-out);
+}
+.links-lead span {
+  padding: 26px 0 26px 24px;
+  font-size: 16px;
+}
+.links-lead strong {
+  display: block;
+  margin-bottom: 9px;
+  font-size: 27px;
+  font-weight: 640;
+  line-height: 1.04;
+  letter-spacing: -0.037em;
+  font-variation-settings: "ROND" 100;
+}
+.links-lead img {
+  width: 218px;
+  max-width: none;
+  margin-left: -24px;
+}
+.links-labs {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.links-labs a {
+  position: relative;
+  height: 160px;
+  padding: 16px 18px;
+  overflow: hidden;
+  border-radius: 24px;
+  text-align: left;
+  font-size: 22px;
+  font-weight: 640;
+  letter-spacing: -0.03em;
+  font-variation-settings: "ROND" 100;
+  color: var(--lab-ink);
+  background: var(--lab-tile);
+  transition: transform 0.14s var(--ease-out);
+}
+.links-labs img {
+  position: absolute;
+  right: -34px;
+  bottom: -46px;
+  width: 200px;
+}
+.links-lead:active,
+.links-labs a:active,
+.links-more a:active {
+  transform: scale(0.975);
+}
+.links-more {
+  margin: 10px 0 24px;
+  display: grid;
+  gap: 8px;
+}
+.links-more a {
+  min-height: 60px;
+  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-radius: 20px;
+  font-size: 17px;
+  font-weight: 560;
+  background: #fff;
+  transition: transform 0.14s var(--ease-out);
+}
+.links > p {
+  font-size: 14.5px;
+  color: var(--ink-soft);
+}
+
+/* ─── Sleep games ────────────────────────────────────────────────────────── */
+.game-page {
+  width: min(680px, calc(100% - 24px));
+  margin-inline: auto;
+  padding: 56px 0 80px;
+}
+.game-page > header {
+  text-align: center;
+}
+.game-page h1 {
+  font-size: clamp(42px, 7vw, 68px);
+  font-weight: 640;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+}
+.game-page > header p {
+  margin: 14px auto 0;
+  max-width: 40ch;
+  font-size: 19px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+.game-level {
+  margin: 32px 0 20px;
+  text-align: center;
+}
+.game-level p {
+  margin-top: 12px;
+  font-size: 16px;
+  color: var(--ink-soft);
+}
+.game-board {
+  padding: 32px;
+  border-radius: var(--r-lg);
+  background: #fff;
+}
+.game-board .text-xs,
+.is-word .text-xs {
+  font-size: 15px;
+}
+.game-board .text-sm,
+.is-word .text-sm {
+  font-size: 17px;
+}
+.game-board button:not(.button) {
+  min-height: 44px;
+}
+.game-board .button {
+  color: #fff !important;
+  background: var(--lab-ink) !important;
+  border-radius: 999px;
+  min-height: 58px;
+}
+.game-board .button-tint {
+  color: var(--lab-ink) !important;
+  background: var(--lab-tile) !important;
+}
+.game-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-block: 48px;
+  text-align: center;
+}
+.game-result > strong {
+  font-size: clamp(44px, 8vw, 72px);
+  font-weight: 640;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: var(--warn);
+}
+.game-result > strong.is-good {
+  color: var(--good);
+}
+.game-result > strong.is-bad {
+  color: var(--bad);
+}
+.game-result p {
+  max-width: 46ch;
+  font-size: 18px;
+}
+.game-result .game-note {
+  margin-bottom: 14px;
+  font-size: 16.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.is-word {
+  width: min(460px, calc(100% - 24px));
+  padding-top: 36px;
+}
+.is-word > header {
+  margin-bottom: 24px;
+}
+.is-word button {
+  min-height: 44px !important;
+  border-radius: 999px !important;
+}
+
+/* ─── Sport pages ────────────────────────────────────────────────────────── */
+.sport-hero img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.engine {
+  padding: 24px;
+}
+.engine-pick .segments {
+  background: rgb(255 255 255 / 0.1);
+}
+.engine-pick .segments button {
+  color: rgb(255 255 255 / 0.82);
+}
+.engine-pick .segments button[aria-pressed="true"] {
+  color: var(--ink);
+}
+.engine-top {
+  margin: 24px 0 28px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.engine-top .button {
+  min-width: 156px;
+}
+.engine-top p b {
+  display: block;
+  font-size: 24px;
+  font-weight: 620;
+  letter-spacing: -0.03em;
+}
+.engine-top p span {
+  font-size: 16.5px;
+  color: rgb(255 255 255 / 0.8);
+}
+.engine-tanks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  text-align: center;
+}
+.tank {
+  position: relative;
+  height: 230px;
+  margin-bottom: 14px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: rgb(255 255 255 / 0.09);
+  outline: 3px solid transparent;
+  outline-offset: 4px;
+  transition: outline-color 0.2s ease;
+}
+.engine-tanks .is-on .tank {
+  outline-color: #fff;
+}
+.tank i {
+  position: absolute;
+  inset: 0;
+}
+.engine-tanks strong {
+  display: block;
+  font-size: 32px;
+  font-weight: 640;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.engine-tanks b {
+  display: block;
+  font-size: 17px;
+  font-weight: 580;
+}
+.engine-tanks span {
+  font-size: 15px;
+  color: rgb(255 255 255 / 0.76);
+}
+.engine-time {
+  font-size: 17px;
+  font-weight: 560;
+  white-space: nowrap;
+}
+.split {
+  display: flex;
+  gap: 4px;
+  height: 56px;
+}
+.split i {
+  flex-basis: 0;
+  min-width: 6px;
+  border-radius: 12px;
+  transition: flex-grow 0.45s var(--ease-sheet);
+}
+.engine-main {
+  margin-top: 22px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .story:hover b svg {
+    transform: translateX(6px);
+  }
+  .links-more a:hover {
+    background: var(--canvas-alt);
+  }
+}
+@media (max-width: 899px) {
+  .about-why {
+    grid-template-columns: 1fr;
+  }
+  .about-object {
+    height: 340px;
+  }
+  .project-labs {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 639px) {
+  .page-head {
+    padding: 48px 4px 36px;
+  }
+  .page-head p {
+    margin-top: 18px;
+    font-size: 18px;
+  }
+  .page-head .motion-toggle {
+    display: none;
+  }
+  .story {
+    grid-template-columns: 1fr;
+    border-radius: 30px;
+  }
+  .story-words {
+    padding: 28px 24px 0;
+  }
+  .story p {
+    font-size: 17px;
+  }
+  .story-object {
+    height: 250px;
+  }
+  .article {
+    padding-top: 28px;
+  }
+  .article-opening {
+    margin-top: 32px;
+    font-size: 20px;
+  }
+  .article-answer {
+    padding: 26px 24px;
+  }
+  .article section p {
+    font-size: 18px;
+  }
+  .article-lab {
+    grid-template-columns: 1fr;
+  }
+  .article-lab > span:first-child {
+    padding: 26px 24px 0;
+  }
+  .article-object {
+    height: 220px;
+  }
+  .about section,
+  .project section {
+    padding: 36px 4px;
+  }
+  .about-why p,
+  .about-end > p {
+    font-size: 18px;
+  }
+  .about-rules,
+  .project-steps {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .links-lead {
+    grid-template-columns: 1fr 140px;
+  }
+  .links-lead img {
+    width: 184px;
+  }
+  .game-page {
+    padding-top: 32px;
+  }
+  .game-board {
+    padding: 22px 16px;
+  }
+  .engine {
+    padding: 14px 14px 20px;
+  }
+  .engine-pick {
+    overflow-x: auto;
+    margin-inline: -14px;
+    padding-inline: 14px;
+  }
+  .engine-pick .segments {
+    min-width: max-content;
+  }
+  .engine-top {
+    gap: 14px;
+  }
+  .engine-top .button {
+    min-width: 132px;
+    padding-inline: 16px;
+  }
+  .engine-top p b {
+    font-size: 19px;
+  }
+  .engine-tanks {
+    gap: 8px;
+  }
+  .tank {
+    height: 170px;
+    border-radius: 16px;
+  }
+  .engine-tanks strong {
+    font-size: 24px;
+  }
+  .engine-tanks b {
+    font-size: 14.5px;
+  }
+  .engine-tanks span {
+    font-size: 14px;
+    line-height: 1.2;
+    display: block;
+  }
+}

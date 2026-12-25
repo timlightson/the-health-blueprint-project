@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { SiteNav, SiteFooter } from "@/components/site/SiteChrome";
 import { ARTICLES, articleBySlug } from "@/lib/articles";
-import { labMeta } from "@/components/labs/labs-meta";
+import { Cite } from "@/components/labs/kit";
+import { labMeta, labVars } from "@/components/labs/labs-meta";
+import LabObject from "@/components/three/LabObject";
 
 export function generateStaticParams() {
   return ARTICLES.map((a) => ({ slug: a.slug }));
@@ -14,72 +16,48 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const a = articleBySlug(slug);
   if (!a) return { title: "Article not found" };
-  return { title: `${a.title} · The Health Blueprint`, description: a.dek };
+  return { title: `${a.question} · The Health Blueprint`, description: a.dek };
 }
 
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const a = articleBySlug(slug);
-  if (!a) notFound();
-  const lab = labMeta(a.lab);
+  const article = articleBySlug(slug);
+  if (!article) notFound();
+  const lab = labMeta(article.lab);
+  const [opening, ...sections] = article.blocks;
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: "transparent", position: "relative" }}>
-      <div className="lab-aurora" aria-hidden="true" />
+    <div className="site" style={labVars(article.lab)}>
       <SiteNav active="learn" />
-
-      <main id="main-content" tabIndex={-1} className="flex-1 relative z-10">
-        <article className="article-reading max-w-2xl mx-auto px-6 sm:px-8 py-10 sm:py-14">
-          <Link href="/learn" className="inline-flex items-center gap-1.5 text-sm font-medium lg-pill rounded-full pl-2.5 pr-4 py-2" style={{ color: "var(--ink-soft)" }}>
-            <ArrowLeft className="w-4 h-4" /> All of Learn
+      <main id="main-content" tabIndex={-1}>
+        <article className="article">
+          <header>
+            <Link href="/learn" className="article-back"><ArrowLeft size={18} aria-hidden="true" /> All questions</Link>
+            <h1>{article.question}</h1>
+            <p>{article.minutes} min read</p>
+          </header>
+          <p className="article-opening">{opening.p}</p>
+          <p className="article-answer">{article.title}</p>
+          {sections.map((block) => (
+            <section key={block.h}>
+              <h2>{block.h}</h2>
+              <p>{block.p}</p>
+            </section>
+          ))}
+          <Link href={`/labs/${article.lab}`} className="article-lab" data-object-scope transitionTypes={["open-lab"]}>
+            <span>
+              <strong>Try it in the {lab.name} lab</strong>
+              <span>{lab.description}</span>
+              <b className="button button-ink">Open the lab <ArrowRight size={18} aria-hidden="true" /></b>
+            </span>
+            <span className="article-object"><LabObject id={article.lab} /></span>
           </Link>
-
-          <p className="mt-8 text-sm font-semibold" style={{ color: lab.accent }}>{a.question}</p>
-          <h1 className="mt-2 font-bold" style={{ fontSize: "clamp(2rem, 5.5vw, 3rem)", lineHeight: 1.04, letterSpacing: "-0.03em", color: "var(--ink)" }}>
-            {a.title}
-          </h1>
-          <p className="mt-4 text-lg" style={{ color: "var(--ink-soft)", lineHeight: 1.5 }}>{a.dek}</p>
-          <div className="flex items-center gap-2 mt-4 text-xs" style={{ color: "var(--ink-faint)" }}>
-            <span>{a.kind}</span><span>·</span><span>{a.minutes} min read</span>
-          </div>
-          <div className="hb-tick-rule mt-6 max-w-[220px]" aria-hidden="true" />
-
-          <div className="mt-8 space-y-6">
-            {a.blocks.map((b, i) => (
-              <div key={i}>
-                {b.h && <h2 className="text-lg font-bold mb-2" style={{ color: "var(--ink)", letterSpacing: "-0.01em" }}>{b.h}</h2>}
-                <p style={{ color: "var(--ink-soft)", lineHeight: 1.7, fontSize: "1.0625rem" }}>{b.p}</p>
-              </div>
-            ))}
-          </div>
-
-          {/* Handoff to the Blueprint */}
-          <Link href={`/labs/${a.lab}`} className="group block lg lg-hover mt-10" style={{ borderRadius: 22, overflow: "hidden" }}>
-            <div className="p-6 flex items-center justify-between gap-5" style={{ background: `linear-gradient(150deg, ${lab.tint}, transparent 80%)` }}>
-              <div>
-                <p className="hb-kicker" style={{ color: lab.accent }}>Now try it yourself</p>
-                <h3 className="text-xl font-bold mt-1.5" style={{ color: "var(--ink)", letterSpacing: "-0.02em" }}>Open the {lab.name} Blueprint</h3>
-                <p className="text-sm mt-1" style={{ color: "var(--ink-soft)" }}>{lab.description}</p>
-              </div>
-              <span className="flex items-center justify-center rounded-full flex-shrink-0 transition-transform group-hover:translate-x-1"
-                style={{ width: 46, height: 46, background: lab.iconBg, border: "1px solid rgba(255,255,255,0.65)", boxShadow: `inset 0 1px 0 rgba(255,255,255,0.9), ${lab.iconShadow}`, color: lab.accent }}>
-                <ArrowRight className="w-5 h-5" />
-              </span>
-            </div>
-          </Link>
-
-          {/* Sources */}
-          <div className="mt-8 pt-5" style={{ borderTop: "1px solid var(--hairline)" }}>
-            <p className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--ink-soft)" }}>Sources</p>
-            <ul className="space-y-1">
-              {a.sources.map((s, i) => (
-                <li key={i} className="text-xs" style={{ color: "var(--ink-faint)" }}>{s}</li>
-              ))}
-            </ul>
-          </div>
+          <footer>
+            <h2>Sources</h2>
+            <ul>{article.sources.map((source) => <li key={source.cite}><Cite {...source} /></li>)}</ul>
+          </footer>
         </article>
       </main>
-
       <SiteFooter />
     </div>
   );

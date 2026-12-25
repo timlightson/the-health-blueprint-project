@@ -1,23 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Play, RotateCcw, GlassWater } from "lucide-react";
-import LiquidGlass from "@/components/labs/LiquidGlass";
-import WaterTank from "@/components/labs/WaterTank";
-import { LabShell, LabHero, StatTile, SciencePanel, clamp } from "@/components/labs/kit";
-
-const ACCENT = "#2563EB";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { GlassWater, Play, RotateCcw } from "lucide-react";
+import ActivityGlyph from "@/components/labs/ActivityGlyph";
+import { clamp, Facts, LabBanner, LabBody, LabShell, Panel, Science, Stage } from "@/components/labs/kit";
+import LabObject from "@/components/three/LabObject";
 
 // ─── Shared hydration model (evidence thresholds) ────────────────────────────
 // Focus and mood measurably dip at 1–2% body-water loss; endurance falls off
 // past ~2% (Ganio 2011; Armstrong 2012; Sawka ACSM 2007).
 const zoneFor = (d: number) =>
-  d < 1 ? { id: "good" as const, label: "Topped up", color: "#0E8A7D" }
-  : d < 2 ? { id: "warn" as const, label: "Slipping", color: "#C9760F" }
-  : { id: "bad" as const, label: "Running dry", color: "#D8443B" };
+  d < 1 ? { id: "good" as const, label: "Topped up" }
+  : d < 2 ? { id: "warn" as const, label: "Slipping" }
+  : { id: "bad" as const, label: "Running dry" };
 
-const focusDrop = (d: number) => Math.round(clamp((d - 1) * 15, 0, 55));
-const enduranceDrop = (d: number) => Math.round(clamp((d - 0.5) * 11, 0, 55));
+// Words, not percentages: studies find the direction and roughly where it
+// starts, but no per-percent rule exists to quote.
+const moodAt = (d: number) => (d < 1 ? "Steady" : d < 2 ? "Dipping" : "Clearly worse");
+const focusAt = (d: number) => (d < 1.5 ? "Steady" : d < 3 ? "Starting to slip" : "Clearly worse");
+const enduranceAt = (d: number) => (d < 2 ? "Steady" : d < 3 ? "Starting to slip" : "Clearly worse");
 const URINE = ["#F7F1C4", "#F3E896", "#EEDD68", "#E7CB42", "#DDB236", "#CC942C", "#B67723", "#9C5A1C"];
 
 // ─── The Water Line — a day on your water, compressed to 75 seconds ─────────
@@ -32,17 +33,17 @@ const DRINK_RELIEF = 0.42; // one honest bottle-swig session
 const DRINK_COOLDOWN = 2000;
 const THIRST_AT = 1.5;
 
-interface DayEvent { from: number; to: number; drain: number; label: string; emoji: string }
+interface DayEvent { from: number; to: number; drain: number; label: string; icon: string }
 const EVENTS: DayEvent[] = [
-  { from: 7, to: 8, drain: 0.12, label: "Morning rush. You woke up already a little low.", emoji: "🌅" },
-  { from: 8, to: 11, drain: 0.09, label: "Classes. Slow, quiet drain.", emoji: "📚" },
-  { from: 11, to: 12, drain: 1.15, label: "PE. You're sweating hard.", emoji: "🏃" },
-  { from: 12, to: 12.75, drain: 0.1, label: "Lunch. Easy chance to catch up.", emoji: "🍎" },
-  { from: 12.75, to: 14.5, drain: 0.09, label: "Afternoon classes.", emoji: "✏️" },
-  { from: 14.5, to: 15.5, drain: 0.5, label: "Hot walk home.", emoji: "☀️" },
-  { from: 15.5, to: 17, drain: 0.1, label: "Homework at your desk.", emoji: "📖" },
-  { from: 17, to: 18.5, drain: 1.4, label: "Evening practice. Heavy sweat.", emoji: "🔥" },
-  { from: 18.5, to: 22, drain: 0.08, label: "Dinner and winding down.", emoji: "🌙" },
+  { from: 7, to: 8, drain: 0.12, label: "Morning rush. You woke up already a little low.", icon: "breakfast" },
+  { from: 8, to: 11, drain: 0.09, label: "Classes. Slow, quiet drain.", icon: "class" },
+  { from: 11, to: 12, drain: 1.15, label: "PE. You're sweating hard.", icon: "sports" },
+  { from: 12, to: 12.75, drain: 0.1, label: "Lunch. Easy chance to catch up.", icon: "lunch" },
+  { from: 12.75, to: 14.5, drain: 0.09, label: "Afternoon classes.", icon: "class" },
+  { from: 14.5, to: 15.5, drain: 0.5, label: "Hot walk home.", icon: "walk" },
+  { from: 15.5, to: 17, drain: 0.1, label: "Homework at your desk.", icon: "homework" },
+  { from: 17, to: 18.5, drain: 1.4, label: "Evening practice. Heavy sweat.", icon: "gym" },
+  { from: 18.5, to: 22, drain: 0.08, label: "Dinner and winding down.", icon: "sleep" },
 ];
 const eventAt = (h: number) => EVENTS.find((e) => h >= e.from && h < e.to) ?? EVENTS[EVENTS.length - 1];
 
@@ -103,7 +104,7 @@ function WaterLineGame() {
     }, TICK_MS);
   };
 
-  // thirst alarm — deliberately late, like the real thing
+  // Thirst lags on purpose here. It can fall behind during hard exercise.
   useEffect(() => {
     if (phase === "running" && !thirstShown && deficit >= THIRST_AT) {
       setThirstShown(true);
@@ -127,188 +128,166 @@ function WaterLineGame() {
   const cooling = Date.now() < coolUntil;
 
   return (
-    <LiquidGlass radius={26} bezel={26} scale={52} style={{ padding: "14px" }}>
-      <div className="relative overflow-hidden" style={{ borderRadius: 18, background: "radial-gradient(130% 100% at 50% 0%, #0C1B33 0%, #050B18 72%)", minHeight: 430 }}>
-        {phase === "intro" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em]" style={{ color: "#60A5FA" }}>The Water Line · one school day</p>
-            <h3 className="text-3xl font-bold mt-2 text-white" style={{ letterSpacing: "-0.02em" }}>Keep the tank above the line</h3>
-            <p className="text-sm mt-3 mb-6" style={{ color: "#94A3B8", maxWidth: 360, lineHeight: 1.55 }}>
-              A full day, 75 seconds. Class is a slow drip, PE and practice drain you fast. Drink at the right moments. One catch: thirst shows up late, same as real life.
-            </p>
-            <button onClick={start} className="rounded-full font-semibold px-7 flex items-center gap-2"
-              style={{ minHeight: 50, background: "linear-gradient(160deg, #60A5FA, #2563EB)", color: "#fff", boxShadow: "0 10px 30px -8px rgba(37,99,235,0.7)" }}>
-              <Play className="w-4 h-4" /> Start the day
-            </button>
+    <Stage>
+      {phase === "intro" && (
+        <div className="stage-center">
+          <h2>Keep the bottle above the line.</h2>
+          <p>
+            One school day in 75 seconds. Class drains you slowly. PE and practice drain you fast. Drink at the right
+            moments. The catch: when you sweat this hard, thirst can fall behind.
+          </p>
+          <button type="button" className="button button-glow" onClick={start}>
+            <Play size={17} fill="currentColor" aria-hidden="true" /> Start the day
+          </button>
+        </div>
+      )}
+
+      {phase === "running" && (
+        <div className="day">
+          <div className="hud">
+            <span className="tabular-nums">{fmtClock(simH)}</span>
+            <span className={`zone is-${zone.id}`}>{zone.label}, down {deficit.toFixed(1)}%</span>
           </div>
-        )}
-
-        {phase === "running" && (
-          <div className="absolute inset-0 flex flex-col p-4">
-            {/* HUD */}
-            <div className="flex items-center justify-between">
-              <div className="text-lg font-bold tabular-nums text-white">{fmtClock(simH)}</div>
-              <div className="text-xs font-semibold px-3 py-1.5 rounded-full" style={{ color: zone.color, background: `${zone.color}1F`, border: `1px solid ${zone.color}55` }}>
-                −{deficit.toFixed(1)}% · {zone.label}
-              </div>
+          <div className="day-track" aria-hidden="true"><i style={{ transform: `scaleX(${pctDay})` }} /></div>
+          <div className="day-scene">
+            <div className="day-bottle">
+              <LabObject id="hydration" value={clamp(1 - deficit / 4.2, 0, 1)} zoom={1.08} />
+              <i className="day-line" aria-hidden="true"><span>1% down</span></i>
             </div>
-            {/* day progress */}
-            <div className="mt-2 rounded-full" style={{ height: 5, background: "#12203A" }}>
-              <div className="rounded-full" style={{ height: 5, width: `${pctDay * 100}%`, background: "linear-gradient(90deg, #60A5FA, #2563EB)", transition: "width 0.15s linear" }} />
+            <div className="day-now">
+              <ActivityGlyph kind={ev.icon} />
+              <p>{ev.label}</p>
+              {thirstShown && <p className="day-thirst" role="status">Now you feel it. Hard exercise can outrun your thirst.</p>}
             </div>
-
-            <div className="flex-1 flex items-center justify-center gap-6 mt-2">
-              <WaterTank level={1 - deficit / 4.2} zone={zone.id} width={124} height={196} />
-              <div style={{ maxWidth: 210 }}>
-                <div className="text-2xl" aria-hidden>{ev.emoji}</div>
-                <p className="text-sm mt-1 font-medium text-white" style={{ lineHeight: 1.45 }}>{ev.label}</p>
-                {thirstShown && (
-                  <p className="text-xs mt-3 font-bold rounded-xl px-3 py-2 animate-pulse-slow" style={{ color: "#FCA5A5", background: "rgba(216,68,59,0.16)", border: "1px solid rgba(216,68,59,0.4)" }}>
-                    🥵 NOW you feel thirsty. You've been down {THIRST_AT}% for a bit already.
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <button
-              onClick={drink}
-              disabled={cooling}
-              className="w-full rounded-full font-bold flex items-center justify-center gap-2"
-              style={{
-                minHeight: 54,
-                background: cooling ? "#12203A" : "linear-gradient(160deg, #67E8F9, #2563EB)",
-                color: cooling ? "#3E5375" : "#fff",
-                boxShadow: cooling ? "none" : "0 12px 30px -8px rgba(37,99,235,0.65)",
-                transition: "all 0.25s ease",
-              }}
-            >
-              <GlassWater className="w-5 h-5" /> {cooling ? "swallowing…" : "Drink"}
-            </button>
           </div>
-        )}
+          <button type="button" className="button button-glow day-drink" onClick={drink} aria-disabled={cooling}>
+            <GlassWater size={20} aria-hidden="true" /> {cooling ? "Swallowing" : "Drink"}
+          </button>
+        </div>
+      )}
 
-        {phase === "done" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em]" style={{ color: "#60A5FA" }}>Day over</p>
-            <div className="text-6xl font-bold tabular-nums mt-1 text-white" style={{ letterSpacing: "-0.03em" }}>{Math.round(pctGreen * 100)}%</div>
-            <p className="text-xs" style={{ color: "#64748B" }}>of the day in the green</p>
-            <p className="text-lg font-bold mt-2" style={{ color: "#67E8F9" }}>{grade.title}</p>
-            <p className="text-sm mt-2" style={{ color: "#94A3B8", maxWidth: 360, lineHeight: 1.55 }}>{grade.note}</p>
-            <div className="flex gap-6 mt-4 text-sm tabular-nums">
-              <div><span className="font-bold text-white">−{stats.current.worst.toFixed(1)}%</span><span style={{ color: "#64748B" }}> worst dip</span></div>
-              <div><span className="font-bold text-white">{drinks}</span><span style={{ color: "#64748B" }}> drinks</span></div>
-              {thirstAtClock && <div><span className="font-bold text-white">{thirstAtClock}</span><span style={{ color: "#64748B" }}> first thirst</span></div>}
-            </div>
-            {stats.current.worst >= 2 && (
-              <p className="text-xs mt-3" style={{ color: "#FCA5A5" }}>
-                At your worst dip, focus was running about {focusDrop(stats.current.worst)}% down.
-              </p>
-            )}
-            <button onClick={start} className="mt-5 rounded-full font-semibold px-7 flex items-center gap-2"
-              style={{ minHeight: 46, background: "linear-gradient(160deg, #60A5FA, #2563EB)", color: "#fff" }}>
-              <RotateCcw className="w-4 h-4" /> Run the day again
-            </button>
-          </div>
-        )}
-      </div>
-      <p className="text-xs mt-3 px-2" style={{ color: "var(--ink-faint)" }}>
-        Drain rates follow real sweat losses: sitting is a slow drip, hard practice runs 1 to 2 liters an hour (Sawka et al., ACSM 2007). Thirst genuinely lags the loss (Popkin 2010).
-      </p>
-    </LiquidGlass>
+      {phase === "done" && (
+        <div className="stage-center">
+          <strong className="figure round">{Math.round(pctGreen * 100)}%</strong>
+          <p>of the day above the line</p>
+          <h2 className="stage-verdict">{grade.title}</h2>
+          <p>{grade.note}</p>
+          <p className="stage-note">
+            Worst dip {stats.current.worst.toFixed(1)}%. {drinks} {drinks === 1 ? "drink" : "drinks"}.
+            {thirstAtClock && ` First thirst at ${thirstAtClock}.`}
+            {stats.current.worst >= 2 && " At that level, studies find attention and coordination start to slip."}
+          </p>
+          <button type="button" className="button button-glow" onClick={start}>
+            <RotateCcw size={17} aria-hidden="true" /> Run the day again
+          </button>
+        </div>
+      )}
+    </Stage>
   );
 }
 
-// ─── Sandbox — grab the water yourself ───────────────────────────────────────
+// ─── Sandbox: pour it yourself ───────────────────────────────────────────────
+const MAX = 5;
+
 function Sandbox() {
   const [deficit, setDeficit] = useState(0.5);
+  const grab = useRef<{ y: number; from: number } | null>(null);
   const zone = zoneFor(deficit);
   const urineIdx = clamp(Math.round(deficit * 1.7), 0, 7);
   const note =
-    deficit < 1 ? "You're fine here. Thirst hasn't even kicked in, and your brain and body run clean."
-    : deficit < 2 ? "The sneaky zone. Not really thirsty yet, but attention and mood are already slipping."
+    deficit < 1 ? "You're fine here. Your body handles this much all day long."
+    : deficit < 2 ? "Thirst is kicking in. Some studies find your mood starts to slip here too."
     : deficit < 4 ? "Now it shows. Focus fades, effort feels heavier, headaches creep in."
-    : "Real trouble. Heart rate climbs, thinking fogs, workouts fall apart.";
+    : "Real trouble. Your heart rate climbs, thinking fogs, workouts fall apart.";
+
+  const set = (value: number) => setDeficit(Math.round(clamp(value, 0, MAX) * 10) / 10);
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (!grab.current) return;
+    const height = event.currentTarget.clientHeight * 0.52;
+    set(grab.current.from + ((event.clientY - grab.current.y) / height) * MAX);
+  };
+  const release = () => (grab.current = null);
+  const onKeyDown = (event: KeyboardEvent) => {
+    const step: Record<string, number> = { ArrowUp: -0.1, ArrowRight: -0.1, ArrowDown: 0.1, ArrowLeft: 0.1, PageUp: -0.5, PageDown: 0.5 };
+    if (event.key === "Home") set(0);
+    else if (event.key === "End") set(MAX);
+    else if (event.key in step) set(deficit + step[event.key]);
+    else return;
+    event.preventDefault();
+  };
 
   return (
-    <LiquidGlass radius={26} bezel={26} scale={52} className="mt-4" style={{ padding: "24px" }}>
-      <div className="grid sm:grid-cols-[170px_1fr] gap-6 items-center">
-        <div className="flex justify-center">
-          <WaterTank
-            level={1 - deficit / 5}
-            zone={zone.id}
-            interactive
-            onLevel={(v) => setDeficit(+(5 * (1 - v)).toFixed(1))}
-            ariaLabel="Water level. Drag or use arrow keys."
-          />
+    <Panel title="Pour it yourself" note="Drag the water down. Each percent is a percent of your body weight, lost as water.">
+      <div className="pour">
+        <div
+          className="pour-bottle"
+          role="slider"
+          tabIndex={0}
+          aria-label="Body weight lost as water"
+          aria-valuemin={0}
+          aria-valuemax={MAX}
+          aria-valuenow={deficit}
+          aria-valuetext={`${deficit.toFixed(1)} percent lost. ${zone.label}`}
+          onKeyDown={onKeyDown}
+          onPointerDown={(event) => {
+            event.currentTarget.setPointerCapture(event.pointerId);
+            grab.current = { y: event.clientY, from: deficit };
+          }}
+          onPointerMove={onPointerMove}
+          onPointerUp={release}
+          onPointerCancel={release}
+        >
+          <LabObject id="hydration" value={1 - deficit / MAX} zoom={1.04} />
         </div>
         <div>
-          <div className="text-3xl font-bold" style={{ color: zone.color }}>{zone.label}</div>
-          <p className="text-sm mt-2" style={{ color: "var(--ink-soft)", lineHeight: 1.55 }}>{note}</p>
-          <div className="grid grid-cols-3 gap-3 mt-5">
-            <div>
-              <div className="text-xl font-bold tabular-nums" style={{ color: ACCENT }}>−{deficit.toFixed(1)}%</div>
-              <div className="text-xs" style={{ color: "var(--ink-faint)" }}>body water</div>
-            </div>
-            <div>
-              <div className="text-xl font-bold tabular-nums" style={{ color: ACCENT }}>{focusDrop(deficit) > 0 ? `−${focusDrop(deficit)}%` : "0%"}</div>
-              <div className="text-xs" style={{ color: "var(--ink-faint)" }}>focus &amp; attention</div>
-            </div>
-            <div>
-              <div className="text-xl font-bold tabular-nums" style={{ color: ACCENT }}>{enduranceDrop(deficit) > 0 ? `−${enduranceDrop(deficit)}%` : "0%"}</div>
-              <div className="text-xs" style={{ color: "var(--ink-faint)" }}>endurance</div>
-            </div>
+          <strong className={`pour-zone round is-${zone.id}`}>{deficit.toFixed(1)}% down</strong>
+          <p className="pour-note">{note}</p>
+          <dl className="trio">
+            <div><dd>Mood</dd><dt>{moodAt(deficit)}</dt></div>
+            <div><dd>Focus</dd><dt>{focusAt(deficit)}</dt></div>
+            <div><dd>Endurance</dd><dt>{enduranceAt(deficit)}</dt></div>
+          </dl>
+          <p className="pour-label">The bathroom check</p>
+          <div className="swatches" role="img" aria-label={`Urine color about ${urineIdx + 1} on a scale from 1, pale, to 8, dark`}>
+            {URINE.map((color, i) => <i key={color} className={i === urineIdx ? "is-you" : ""} style={{ background: color }} />)}
           </div>
-          <div className="mt-5">
-            <p className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--ink-soft)" }}>The bathroom check</p>
-            <div className="flex gap-1.5">
-              {URINE.map((c, i) => (
-                <div key={i} className="flex-1 rounded-lg" style={{
-                  height: 26,
-                  background: `linear-gradient(180deg, ${c}, ${c}CC)`,
-                  boxShadow: i === urineIdx ? "inset 0 1px 2px rgba(255,255,255,0.6), 0 0 0 2.5px var(--ink)" : "inset 0 1px 2px rgba(255,255,255,0.6), inset 0 -2px 4px rgba(0,0,0,0.12)",
-                  transition: "box-shadow 0.25s ease",
-                }} />
-              ))}
-            </div>
-            <p className="text-xs mt-1.5" style={{ color: "var(--ink-faint)" }}>Pale straw on the left is the goal. Dark amber means you're behind.</p>
-          </div>
+          <p className="pour-caption">Pale straw is the goal. Dark amber means you&apos;re behind.</p>
         </div>
       </div>
-    </LiquidGlass>
+    </Panel>
   );
 }
 
 export default function HydrationLab() {
   return (
     <LabShell lab="hydration">
-      <LabHero
+      <LabBanner
         lab="hydration"
-        kicker="Hydration Blueprint · 04"
         title="A little dry, a lot slower"
-        subtitle="Play a full school day on your water and try to stay ahead of thirst. Then grab the tank yourself and see what each percent costs."
-        accent={ACCENT}
+        subtitle="Play a full school day on your water and try to stay ahead of thirst. Then grab the bottle and see what each percent costs."
       />
-
-      <WaterLineGame />
-      <Sandbox />
-
-      <div className="grid grid-cols-3 gap-3 mt-4">
-        <StatTile value="~60%" label="of your body is water" accent={ACCENT} />
-        <StatTile value="1–2%" label="loss is enough to dent mood and focus" accent={ACCENT} />
-        <StatTile value="Late" label="thirst arrives after you're already down" accent={ACCENT} />
-      </div>
-
-      <SciencePanel
-        accent={ACCENT}
-        intro="Your brain is about three-quarters water. Run low and blood volume drops, so everything from attention to temperature control works harder. The catch: the thirst alarm is lazy. It fires well after the dip begins."
-        points={[
-          { text: "Losing just 1 to 2% of body water measurably worsens mood, attention, and short-term memory in healthy young people", cite: "Ganio et al., Br J Nutr 2011; Armstrong et al., J Nutr 2012" },
-          { text: "About 2% dehydration is where endurance performance clearly starts to fall off", cite: "Sawka et al., ACSM Position Stand 2007" },
-          { text: "Hard exercise can sweat out 1 to 2 liters an hour, which is why practice days drain so much faster than class days", cite: "Sawka et al., ACSM 2007" },
-          { text: "Thirst lags behind actual need, so you're usually a step behind by the time you notice", cite: "Popkin et al., Nutr Rev 2010" },
-        ]}
-        sources="Educational only. Urine color is a rough cue, not a diagnosis."
-      />
+      <LabBody>
+        <WaterLineGame />
+        <Sandbox />
+        <Facts
+          items={[
+            { value: "~60%", label: "of your body is water" },
+            { value: "1 to 2%", label: "of your body weight lost as water is enough to dent your mood" },
+            { value: "Sweating?", label: "Thirst alone may not keep up with hard exercise" },
+          ]}
+        />
+        <Science
+          intro="Your brain is about three-quarters water. Lose enough and your blood volume drops, so your heart and your cooling system work harder. On a normal day, thirst handles this well. During hard exercise, it can fall behind."
+          points={[
+            { text: "Losing about 1.5% of body weight in water made young men more tired and worse at tests of attention and working memory.", cite: "Ganio et al., Br J Nutr 2011", url: "https://pubmed.ncbi.nlm.nih.gov/21736786/" },
+            { text: "In young women, losing about 1.4% hurt mood and made tasks feel harder. Most thinking tests held steady.", cite: "Armstrong et al., J Nutr 2012", url: "https://pubmed.ncbi.nlm.nih.gov/22190027/" },
+            { text: "Around 2% is where endurance clearly starts to fall off.", cite: "Sawka et al., ACSM Position Stand 2007", url: "https://pubmed.ncbi.nlm.nih.gov/17277604/" },
+            { text: "Exercise can sweat out half a liter to 2 liters an hour, which is why practice drains you so much faster than class.", cite: "Sawka et al., ACSM Position Stand 2007", url: "https://pubmed.ncbi.nlm.nih.gov/17277604/" },
+            { text: "During exercise, drinking only when you feel thirsty may not replace everything you sweat out.", cite: "Popkin et al., Nutr Rev 2010", url: "https://pubmed.ncbi.nlm.nih.gov/20646222/" },
+          ]}
+          note="Urine color is a rough cue, not a diagnosis."
+        />
+      </LabBody>
     </LabShell>
   );
 }

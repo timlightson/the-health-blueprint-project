@@ -7,7 +7,7 @@ import { playSound } from "@/lib/sleep-sound";
 
 const META = gameMeta("memory");
 
-const PADS = ["#0D9488", "#D97706", "#C2410C", "#0F766E", "#92400E", "#001A33"];
+const PADS = ["#0D9488", "#D97706", "#C2410C", "#0F766E", "#92400E", "var(--lab-ink)"];
 
 const CFG: Record<Difficulty, { len: number; on: number; gap: number }> = {
   "9hr": { len: 4, on: 480, gap: 300 },
@@ -74,8 +74,8 @@ function MemoryGame({ difficulty, finish }: GameApi) {
   };
 
   return (
-    <div className="rounded p-6" style={{ backgroundColor: "#fff", border: "1px solid #E5E0D8" }}>
-      <p className="text-sm text-center mb-4" style={{ color: "#4A5568" }}>
+    <div className="game-board">
+      <p className="text-sm text-center mb-4" style={{ color: "var(--ink-soft)" }}>
         {phase === "idle" && `Watch the ${cfg.len}-square sequence, then tap it back in order.`}
         {phase === "showing" && "Watch closely…"}
         {phase === "input" && `Your turn. Tap them in order (${at}/${seq.length}).`}
@@ -113,8 +113,8 @@ function MemoryGame({ difficulty, finish }: GameApi) {
       {phase === "idle" && (
         <button
           onClick={start}
-          className="w-full rounded text-sm font-semibold"
-          style={{ backgroundColor: "#001A33", color: "#fff", padding: "13px", minHeight: "44px" }}
+          className="button button-ink w-full"
+          style={{ backgroundColor: "var(--lab-ink)", color: "#fff", padding: "13px", minHeight: "44px" }}
         >
           Start
         </button>

@@ -1,9 +1,9 @@
 // ─── Sports energy data ──────────────────────────────────────────────────────
 //
-// Sixteen sports, each with one or more scenarios. Every engine split (phosphagen
-// / glycolytic / aerobic) sums to 100 and traces to a cited source. Where a value
-// was not measured directly, it falls back to the Gastin (2001) duration model or
-// the Spencer (2005) repeated-sprint archetype, noted in the citation.
+// Sixteen sports, each with one or more scenarios. Every split sums to 100. The
+// aerobic share follows the cited study where one measured it, or the Gastin
+// (2001) duration model where none did. How the rest divides between phosphagen
+// and glycolytic is our estimate, and the page says so.
 
 export type EngineSplit = { phos: number; glyc: number; aero: number };
 export type LactateLevel = "low" | "med" | "high" | "extreme";
@@ -52,18 +52,18 @@ export const SPORTS: Sport[] = [
     mode: "effort",
     scenarios: [
       { label: "100 m", durationLabel: "about 10s", duration: 10, split: { phos: 50, glyc: 40, aero: 10 }, lactate: "low",
-        why: "Pure phosphagen. You spend stored ATP as fast as your muscles can pull it, and it is gone in about ten seconds. No time to even feel the burn.",
-        citation: `${GASTIN}; ${SPENCER_GASTIN}` },
-      { label: "200 m", durationLabel: "about 20s", duration: 20, split: { phos: 25, glyc: 57, aero: 18 }, lactate: "med",
+        why: "Phosphagen gets you moving, and glycolysis kicks in within seconds. It's over before you feel the burn.",
+        citation: GASTIN },
+      { label: "200 m", durationLabel: "about 20s", duration: 20, split: { phos: 25, glyc: 46, aero: 29 }, lactate: "med",
         why: "Phosphagen gets you out of the blocks, then glycolysis takes the wheel. The burn shows up in the home straight.",
         citation: SPENCER_GASTIN },
-      { label: "400 m", durationLabel: "about 48s", duration: 48, split: { phos: 12, glyc: 50, aero: 38 }, lactate: "extreme",
-        why: "The lactate peak of the whole sport. Almost pure glycolysis with no aerobic bailout yet, which is why the last 100 feels like running through wet cement.",
+      { label: "400 m", durationLabel: "about 48s", duration: 48, split: { phos: 12, glyc: 45, aero: 43 }, lactate: "extreme",
+        why: "The one everybody dreads. Your aerobic engine already covers a lot of the work, but glycolysis is flat out, which is why the last 100 feels like running through wet cement.",
         citation: SPENCER_GASTIN },
-      { label: "800 m", durationLabel: "about 1:50", duration: 110, split: { phos: 8, glyc: 37, aero: 55 }, lactate: "high",
+      { label: "800 m", durationLabel: "about 1:50", duration: 110, split: { phos: 6, glyc: 28, aero: 66 }, lactate: "high",
         why: "The nasty one. You start out anaerobic and your aerobic engine is still spinning up right as the lactate piles on.",
         citation: SPENCER_GASTIN },
-      { label: "Mile", durationLabel: "about 4:30", duration: 270, split: { phos: 5, glyc: 15, aero: 80 }, lactate: "med",
+      { label: "Mile", durationLabel: "about 4:30", duration: 270, split: { phos: 3, glyc: 13, aero: 84 }, lactate: "med",
         why: "Mostly aerobic now, but you still need a real anaerobic kick to close.",
         citation: SPENCER_GASTIN },
       { label: "5K", durationLabel: "about 16 min", duration: 960, split: { phos: 2, glyc: 6, aero: 92 }, lactate: "low",
@@ -103,9 +103,9 @@ export const SPORTS: Sport[] = [
     illustration: "rowing",
     mode: "effort",
     scenarios: [
-      { label: "2000 m", durationLabel: "about 6:30", duration: 390, split: { phos: 5, glyc: 18, aero: 77 }, lactate: "high",
-        why: "It feels like a pure sprint the whole way, but about three quarters of a 2K is aerobic. The start and the finish are where glycolysis spikes.",
-        citation: "Secher, Sports Medicine (1993); de Campos Mello et al., Eur J Appl Physiol (2009)" },
+      { label: "2000 m", durationLabel: "about 6:30", duration: 390, split: { phos: 7, glyc: 8, aero: 85 }, lactate: "high",
+        why: "It feels like a pure sprint the whole way, but about 85% of a 2K is aerobic. The start and the finish are where glycolysis spikes.",
+        citation: "de Campos Mello et al., Eur J Appl Physiol (2009)" },
     ],
   },
   {
@@ -165,8 +165,8 @@ export const SPORTS: Sport[] = [
     illustration: "gymnastics",
     mode: "effort",
     scenarios: [
-      { label: "Floor routine", durationLabel: "about 70s", duration: 70, split: { phos: 15, glyc: 50, aero: 35 }, lactate: "high",
-        why: "About 70 seconds of tumbling and holding. Glycolysis dominates and the burn in your arms and legs is real by the final pass.",
+      { label: "Floor routine", durationLabel: "about 70s", duration: 70, split: { phos: 15, glyc: 38, aero: 47 }, lactate: "high",
+        why: "About 70 seconds of tumbling and holding. Two engines split most of the work, and the burn in your arms and legs is real by the final pass.",
         citation: GASTIN },
     ],
   },
@@ -177,14 +177,14 @@ export const SPORTS: Sport[] = [
     name: "Soccer",
     theme: "#16A34A",
     profile: "mixed",
-    profileLabel: "Mixed engines",
+    profileLabel: "Endurance, plus sprints",
     illustration: "soccer",
     mode: "intermittent",
     scenarios: [
       { label: "90-min match", durationLabel: "90 min match", duration: 5400, work: 3, rest: 35, blendLabel: "Match blend",
-        split: { phos: 10, glyc: 20, aero: 70 }, lactate: "med",
+        split: { phos: 4, glyc: 5, aero: 91 }, lactate: "med",
         why: "Most of the 90 minutes is aerobic running, but the game is decided in 2 to 4 second sprints. Your aerobic base is what refills the sprint tank between them.",
-        citation: "Stølen et al., Sports Medicine (2005); Krustrup et al., Med Sci Sports Exerc (2006)" },
+        citation: "Bangsbo, J Sports Sci (1994); Krustrup et al., Med Sci Sports Exerc (2006)" },
     ],
   },
   {
@@ -213,8 +213,8 @@ export const SPORTS: Sport[] = [
     scenarios: [
       { label: "By the play", durationLabel: "5s plays, long rest", duration: 600, work: 5, rest: 35, blendLabel: "Per play",
         split: { phos: 88, glyc: 10, aero: 2 }, lactate: "low",
-        why: "A play lasts about five seconds and is almost pure phosphagen, then you get 20 to 40 seconds to refill before the next snap. Big power, long rest, low lactate.",
-        citation: "Hoffman, Int J Sports Physiol Perform (2008)" },
+        why: "A play lasts about five seconds, so phosphagen does most of the work, with glycolysis helping more than people used to think. Then you get 20 to 40 seconds to refill.",
+        citation: "Pincivero & Bompa, Sports Medicine (1997)" },
     ],
   },
   {
@@ -226,9 +226,9 @@ export const SPORTS: Sport[] = [
     illustration: "hockey",
     mode: "intermittent",
     scenarios: [
-      { label: "By the shift", durationLabel: "45s shifts", duration: 2700, work: 45, rest: 110, blendLabel: "Shift blend",
+      { label: "By the shift", durationLabel: "45s shifts", duration: 2700, work: 45, rest: 270, blendLabel: "Shift blend",
         split: { phos: 20, glyc: 45, aero: 35 }, lactate: "high",
-        why: "A 45 second shift with only a short rest before the next one. Glycolysis carries the shift and the lactate climbs fast, which is why shifts are kept short.",
+        why: "A 45 second shift at full tilt, then four or five minutes on the bench. Glycolysis carries a lot of the shift, which is why shifts are kept short.",
         citation: "Montgomery, Sports Medicine (1988)" },
     ],
   },
@@ -303,7 +303,7 @@ export const SPORTS: Sport[] = [
     scenarios: [
       { label: "A match", durationLabel: "about 6 min", duration: 390, work: 35, rest: 14, blendLabel: "Match blend",
         split: { phos: 10, glyc: 45, aero: 45 }, lactate: "extreme",
-        why: "Six minutes of near constant grappling. Lactate climbs to about 15 mmol per liter, the highest on this grid, even though half your energy is already aerobic by the one minute mark.",
+        why: "Six minutes of near constant grappling. Lactate climbs to about 15 mmol per liter, even though your aerobic engine is doing about half the work by 80 seconds in.",
         citation: "Nilsson et al., J Sports Sci (2002); Karnincic et al. (2009)" },
     ],
   },

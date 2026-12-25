@@ -67,7 +67,7 @@ export const GAMES: GameMeta[] = [
     tagline: "How fast you react",
     description: "Tap the circle the moment it turns green.",
     researchNote:
-      "Sleep-deprived people react slower across the board, and the slow lapses get longer. This is the same test sleep scientists use, the Psychomotor Vigilance Task (Basner & Dinges, 2011).",
+      "Tired people react slower, and they miss more signals altogether. This is a short version of a test sleep scientists use, the Psychomotor Vigilance Task (Basner & Dinges, 2011).",
   },
   {
     id: "memory",
@@ -76,7 +76,7 @@ export const GAMES: GameMeta[] = [
     tagline: "Short-term memory",
     description: "Watch the colored squares light up. Tap them back in order.",
     researchNote:
-      "Sleep-deprived teens lose around 20% of their memory encoding ability. Tired sequences feel impossible because, for a tired brain, they nearly are (Newbury & Bhatt, 2024).",
+      "Short sleep makes it harder to form new memories. The effect is small, but it shows up across dozens of studies (Crowley et al., 2024).",
   },
   {
     id: "focus",
@@ -85,7 +85,7 @@ export const GAMES: GameMeta[] = [
     tagline: "Visual attention",
     description: "Find the letter that's different. As fast as you can.",
     researchNote:
-      "Sleep-deprived students take about 23% longer on attention tasks. The fog is real, and it slows down everything you look at (Auctores Online, 2024).",
+      "Teens held to 5 hours a night for a week got worse at paying attention every day, and two 9-hour nights didn't fully fix it (Lo et al., 2016).",
   },
   {
     id: "pattern",
@@ -94,7 +94,7 @@ export const GAMES: GameMeta[] = [
     tagline: "Motor sequence memory",
     description: "Watch the pattern. Drag through the same dots in order.",
     researchNote:
-      "Motor sequence learning drops a lot when you lose sleep. It's why athletes who skip sleep play worse. Their bodies can't lock in the patterns.",
+      "In one study, people got about 20% faster at a finger-tapping pattern after a night's sleep, with no extra practice. The same hours awake did nothing (Walker et al., 2002).",
   },
   {
     id: "word",
@@ -103,7 +103,7 @@ export const GAMES: GameMeta[] = [
     tagline: "Daily theme puzzle",
     description: "Find the theme words. Use every letter. One puzzle a day.",
     researchNote:
-      "Word puzzles lean on pattern recognition and working memory, both of which slow down when you're short on sleep.",
+      "Word puzzles lean on attention and working memory. Attention is the one short sleep hits hardest.",
   },
   {
     id: "math",
@@ -112,7 +112,7 @@ export const GAMES: GameMeta[] = [
     tagline: "Processing speed",
     description: "Simple math, fast answers. Beat the timer.",
     researchNote:
-      "Processing speed slows by about 40% with serious sleep loss. Same math, your brain just takes longer to get there.",
+      "Losing sleep slows your thinking a little and your attention a lot. Lapses in attention take the biggest hit (Lim & Dinges, 2010).",
   },
   {
     id: "stroop",
@@ -121,7 +121,7 @@ export const GAMES: GameMeta[] = [
     tagline: "Mental flexibility",
     description: "The word says one color. The text is another. Tap the color of the text, not the word.",
     researchNote:
-      "This test measures your prefrontal cortex, the brain region sleep deprivation hits hardest. Stroop interference goes way up in tired brains.",
+      "Here's a surprise: losing sleep makes you slower overall, but studies mostly find the clash between word and color doesn't get worse (Gevers et al., 2015).",
   },
   {
     id: "spot",
@@ -130,7 +130,7 @@ export const GAMES: GameMeta[] = [
     tagline: "Visual detail scanning",
     description: "Two pictures look almost the same. Find the 5 differences before time runs out.",
     researchNote:
-      "Sleep loss makes you miss roughly 30% more visual details. Your brain stops scanning carefully and just skims.",
+      "Tired people searching a picture tend to trade accuracy for speed (Horowitz et al., 2003).",
   },
 ];
 

@@ -1,198 +1,63 @@
-"use client";
-
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowUpRight, ArrowRight } from "lucide-react";
-import BlueprintArt from "@/components/home/BlueprintArt";
+import { ArrowRight } from "lucide-react";
+import BedtimeSky from "@/components/home/BedtimeSky";
+import Catalog from "@/components/home/Catalog";
+import LabObject from "@/components/three/LabObject";
+import { labVars } from "@/components/labs/labs-meta";
 import { SiteNav, SiteFooter } from "@/components/site/SiteChrome";
-import { LABS, LAB_TAGS, type LabMeta } from "@/components/labs/labs-meta";
 import { ARTICLES } from "@/lib/articles";
 
-const QUESTIONS: Record<string, string> = {
-  sleep: "What does your week of sleep add up to?",
-  energy: "Why do you hit a wall in the afternoon?",
-  stress: "When does pressure become too much?",
-  hydration: "What changes when you lose water?",
-  sound: "How much sound is too much?",
-  focus: "Where does your attention go?",
-  breath: "What changes when you slow your breathing?",
-  caffeine: "What’s still in your system at bedtime?",
-  vision: "How do screens change the way you see?",
-};
-
 export default function HomePage() {
-  const [hours, setHours] = useState(8);
-  const [filter, setFilter] = useState("All topics");
-  const bedtime = (31 - hours) % 24;
-  const bedLabel = `${bedtime > 12 ? bedtime - 12 : bedtime || 12}:00 ${bedtime >= 12 ? "PM" : "AM"}`;
-  const visibleLabs = LABS.filter(
-    (lab) => filter === "All topics" || LAB_TAGS[lab.id] === filter,
-  );
   return (
-    <div className="editorial-site">
+    <div className="site">
       <SiteNav active="explore" />
       <main id="main-content" tabIndex={-1}>
-        <section className="home-hero page-width">
-          <div className="home-title hb-reveal">
-            <h1>
-              Your body.
-              <br />
-              Explained.
-            </h1>
-            <p>
-              Change a habit. See what happens inside. Explore the science of
-              being human, one experiment at a time.
-            </p>
-            <a href="#blueprints" className="primary-action">
-              Find your experiment <ArrowRight size={18} aria-hidden="true" />
-            </a>
-          </div>
-          <Link
-            href="/labs/sleep"
-            className="home-hero-art"
-            aria-label="Explore the Sleep Blueprint"
-          >
-            <BlueprintArt id="sleep" featured />
-            <div className="hero-art-caption">
-              <span>A closer look at sleep</span>
-              <ArrowUpRight size={24} aria-hidden="true" />
-            </div>
-          </Link>
-          <div className="home-schedule" data-ui>
-            <div className="home-schedule-heading">
-              <h2>Start with tonight.</h2>
-              <span>No account. Just curiosity.</span>
-            </div>
-            <div className="home-schedule-body">
-              <div>
-                <label htmlFor="preview-sleep">
-                  Bedtime <strong>{bedLabel}</strong>
-                </label>
-                <input
-                  id="preview-sleep"
-                  type="range"
-                  min="5"
-                  max="10"
-                  step="1"
-                  value={hours}
-                  onChange={(e) => setHours(Number(e.target.value))}
-                  aria-valuetext={`${bedLabel}, ${hours} hours in bed`}
-                />
-              </div>
-              <div className="schedule-result" aria-live="polite">
-                <strong>
-                  {hours}
-                  <span> hours</span>
-                </strong>
-                <span>in bed, waking at 7 AM</span>
-              </div>
-              <Link
-                className="text-action"
-                href={`/labs/sleep?bedtime=${String(bedtime).padStart(2, "0")}:00&wake=07:00`}
-              >
-                See your week <ArrowUpRight size={20} aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </section>
+        <BedtimeSky />
+        <Catalog />
 
-        <section className="catalog-section page-width" id="blueprints">
-          <div className="section-intro">
-            <h2>Follow your curiosity.</h2>
-            <p>
-              Nine interactive labs. Familiar questions.
-              <br />A chance to see the mechanisms for yourself.
-            </p>
+        <section className="reads page-width">
+          <div className="reads-head">
+            <h2>Got three minutes?</h2>
+            <p>One question at a time, answered straight, with the research behind it.</p>
           </div>
-          <div
-            className="topic-filters"
-            role="group"
-            aria-label="Filter labs by topic"
-          >
-            {["All topics", "Recovery", "Fuel", "Mind", "Senses", "Reset"].map(
-              (value) => (
-                <button
-                  key={value}
-                  aria-pressed={filter === value}
-                  onClick={() => setFilter(value)}
+          <ul>
+            {ARTICLES.map((article) => (
+              <li key={article.slug}>
+                <Link
+                  href={`/learn/${article.slug}`}
+                  className="read"
+                  style={labVars(article.lab)}
+                  data-object-scope
                 >
-                  {value}
-                </button>
-              ),
-            )}
-          </div>
-          <p className="sr-only" aria-live="polite">
-            {visibleLabs.length} labs shown
-          </p>
-          <div
-            className={`catalog-grid ${filter !== "All topics" ? "is-filtered" : ""}`}
-          >
-            {visibleLabs.map((lab) => (
-              <LabCard key={lab.id} lab={lab} />
+                  <span className="read-object">
+                    <LabObject id={article.lab} zoom={1.12} />
+                  </span>
+                  <span className="read-words">
+                    <strong>{article.question}</strong>
+                    <span>{article.minutes} min read</span>
+                  </span>
+                  <ArrowRight size={24} aria-hidden="true" />
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
 
-        <section className="reading-section">
-          <div className="page-width reading-layout">
-            <div>
-              <h2>
-                A little reading.
-                <br />A clearer picture.
-              </h2>
-              <p>
-                Short explanations of the questions you actually ask, with the
-                research behind them.
-              </p>
-              <Link href="/learn" className="text-action">
-                All explainers <ArrowUpRight size={20} aria-hidden="true" />
-              </Link>
-            </div>
-            <div className="reading-list">
-              {ARTICLES.map((a) => (
-                <Link href={`/learn/${a.slug}`} key={a.slug}>
-                  <span>{a.minutes} min read</span>
-                  <h3>{a.question}</h3>
-                  <p>{a.title}</p>
-                  <ArrowUpRight size={22} aria-hidden="true" />
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-        <section className="home-purpose page-width">
-          <h2>Curiosity is a good place to start.</h2>
+        <section className="purpose page-width">
+          <h2>Every model here leaves something out.</h2>
           <div>
             <p>
-              These labs make complex ideas easier to explore. Each model
-              simplifies part of the science, and each explanation names its
-              sources.
+              That&apos;s how you make a body simple enough to play with. So each
+              lab tells you what it simplifies, and names the studies its numbers
+              come from. Go check them.
             </p>
-            <Link href="/about" className="text-action">
-              About the project <ArrowUpRight size={20} aria-hidden="true" />
+            <Link href="/about" className="button button-quiet">
+              How this gets made <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </div>
         </section>
       </main>
       <SiteFooter />
     </div>
-  );
-}
-
-function LabCard({ lab }: { lab: LabMeta }) {
-  return (
-    <Link href={`/labs/${lab.id}`} className="catalog-item">
-      <div className="catalog-art">
-        <BlueprintArt id={lab.id} />
-      </div>
-      <div className="catalog-copy">
-        <div className="catalog-title">
-          <h3>{lab.name}</h3>
-          <ArrowUpRight size={24} aria-hidden="true" />
-        </div>
-        <p>{QUESTIONS[lab.id]}</p>
-        <span className="catalog-cta">Explore the lab</span>
-      </div>
-    </Link>
   );
 }

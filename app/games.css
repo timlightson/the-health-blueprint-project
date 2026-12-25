@@ -1,0 +1,501 @@
+/* ─── Brain games ────────────────────────────────────────────────────────────
+   The eight cards in the Sleep lab. The drawings live in
+   components/labs/games/covers.tsx and are complete without any motion.
+
+   How a demo works: `data-cue` on the card collects cue names as they land, so
+   [data-cue~="go"] means "from go onwards". Every move is a transition toward
+   the current cue. When the attribute goes away, halfway or at the end, the
+   pieces ease back to the drawing from wherever they are. */
+.brain-games {
+  /* Clears the sticky header and leaves the section heading in view. */
+  scroll-margin-top: 244px;
+}
+.brain-defs {
+  position: absolute;
+}
+.brain-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.brain-card {
+  display: block;
+  color: var(--ink);
+  border-radius: var(--r-md);
+  -webkit-touch-callout: none;
+}
+.brain-card:focus-visible {
+  outline: 3px solid var(--lab-accent);
+  outline-offset: 5px;
+  border-radius: var(--r-md);
+}
+.brain-tile {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  background: var(--lab-tile);
+}
+.brain-title {
+  margin-top: 12px;
+  padding-inline: 2px;
+  font-size: 16px;
+  font-weight: 640;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.brain-tagline {
+  margin-top: 2px;
+  padding-inline: 2px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+@media (min-width: 640px) {
+  .brain-grid {
+    gap: 32px 20px;
+  }
+  .brain-tile {
+    aspect-ratio: 3 / 2;
+  }
+  .brain-title {
+    margin-top: 14px;
+    font-size: 18px;
+  }
+  .brain-tagline {
+    font-size: 15px;
+  }
+}
+@media (min-width: 1024px) {
+  .brain-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .brain-tile {
+    aspect-ratio: 1;
+  }
+}
+
+/* ─── The pieces ─────────────────────────────────────────────────────────── */
+.brain-art {
+  display: block;
+  height: 100%;
+  aspect-ratio: 1;
+  transition: transform 0.3s var(--ease-out);
+}
+.brain-card:active .brain-art {
+  transform: scale(0.96);
+  transition-duration: 0.12s;
+}
+@media (hover: hover) and (pointer: fine) {
+  .brain-card:hover .brain-art {
+    transform: translateY(-1.5%) scale(1.02);
+  }
+  .brain-card:active .brain-art {
+    transform: scale(0.98);
+  }
+}
+.brain-glyph {
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-variation-settings: "ROND" 100;
+  letter-spacing: -0.02em;
+}
+
+.brain-art :is(
+  .brain-on, .brain-cap, .brain-key, .brain-tip, .brain-dome, .brain-lit,
+  .brain-ring, .brain-wave, .brain-found, .brain-seen, .brain-stop, .brain-ask,
+  .brain-choice, .brain-moon, .brain-star, .brain-house
+) {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    transform 0.28s var(--ease-out),
+    opacity 0.22s var(--ease-out);
+}
+
+/* The fingertip parks where its demo begins, and only moves there unseen. */
+.brain-touch {
+  opacity: 0;
+  transform: translate(172px, 178px);
+  transition:
+    opacity 0.2s var(--ease-out),
+    transform 0s 0.2s;
+}
+[data-cue] .brain-touch {
+  opacity: 1;
+  transition:
+    opacity 0.2s var(--ease-out),
+    transform 0.3s var(--ease-in-out);
+}
+[data-cue~="press"] .brain-tip {
+  transform: scale(0.78);
+  transition-duration: 0.1s;
+}
+[data-cue]:is([data-cue~="lift"], [data-cue~="found"], [data-cue~="done"]) .brain-touch {
+  opacity: 0;
+}
+[data-cue]:is([data-cue~="lift"], [data-cue~="found"], [data-cue~="done"]) .brain-tip {
+  transform: none;
+}
+
+/* Reaction: the lamp is out, then it isn't. */
+.brain-reaction .brain-touch {
+  transform: translate(150px, 146px);
+}
+.brain-wave {
+  opacity: 0;
+  transform: scale(1.55);
+}
+[data-cue~="wait"] .brain-reaction .brain-lit {
+  opacity: 0;
+}
+[data-cue~="wait"] .brain-ring {
+  opacity: 0;
+  transform: scale(0.74);
+}
+[data-cue~="wait"] .brain-wave {
+  opacity: 0.9;
+  transform: scale(0.8);
+  transition: none;
+}
+[data-cue~="go"] .brain-reaction .brain-lit {
+  opacity: 1;
+  transition-duration: 0.06s;
+}
+[data-cue~="go"] .brain-dome {
+  transform: scale(1.05);
+  transition: transform 0.4s var(--spring-lively);
+}
+[data-cue~="go"] .brain-ring {
+  opacity: 1;
+  transform: none;
+  transition-duration: 0.55s;
+}
+[data-cue~="go"] .brain-ring.brain-is-far {
+  transition-delay: 0.07s;
+}
+[data-cue~="go"] .brain-wave {
+  opacity: 0;
+  transform: scale(1.55);
+  transition:
+    transform 0.8s var(--ease-out),
+    opacity 0.8s var(--ease-out);
+}
+[data-cue~="press"] .brain-reaction .brain-touch {
+  transform: translate(114px, 112px);
+  transition-duration: 0.12s;
+}
+[data-cue~="press"] .brain-dome {
+  transform: translateY(5px) scale(0.97);
+  transition: transform 0.1s var(--ease-out);
+}
+[data-cue~="lift"] .brain-dome {
+  transform: none;
+  transition: transform 0.45s var(--spring-lively);
+}
+
+/* Memory: watch three light up, then press them back in order. */
+.brain-memory .brain-touch {
+  transform: translate(84px, 86px);
+}
+[data-cue~="clear"]:not([data-cue~="ready"]) .brain-memory .brain-touch {
+  opacity: 0;
+}
+[data-cue] .brain-memory .brain-on {
+  opacity: 0;
+}
+[data-cue~="show-1"]:not([data-cue~="show-2"]) .brain-is-turn-1 .brain-on,
+[data-cue~="show-2"]:not([data-cue~="show-3"]) .brain-is-turn-2 .brain-on,
+[data-cue~="show-3"]:not([data-cue~="ready"]) .brain-is-turn-3 .brain-on,
+[data-cue~="tap-1"] .brain-is-turn-1 .brain-on,
+[data-cue~="tap-2"] .brain-is-turn-2 .brain-on,
+[data-cue~="tap-3"] .brain-is-turn-3 .brain-on {
+  opacity: 1;
+  transition-duration: 0.06s;
+}
+[data-cue~="tap-1"]:not([data-cue~="tap-2"]) .brain-is-turn-1 .brain-cap,
+[data-cue~="tap-2"]:not([data-cue~="tap-3"]) .brain-is-turn-2 .brain-cap,
+[data-cue~="tap-3"]:not([data-cue~="done"]) .brain-is-turn-3 .brain-cap {
+  transform: translateY(4px);
+  transition: transform 0.1s var(--ease-out) 0.02s;
+}
+[data-cue~="tap-2"] .brain-is-turn-1 .brain-cap,
+[data-cue~="tap-3"] .brain-is-turn-2 .brain-cap,
+[data-cue~="done"] .brain-is-turn-3 .brain-cap {
+  transition: transform 0.4s var(--spring-lively);
+}
+[data-cue~="tap-1"] .brain-memory .brain-touch {
+  transform: translate(68px, 62px);
+  transition-duration: 0.14s;
+}
+[data-cue~="tap-2"] .brain-memory .brain-touch {
+  transform: translate(109px, 103px);
+  transition-duration: 0.18s;
+}
+[data-cue~="tap-3"] .brain-memory .brain-touch {
+  transform: translate(150px, 103px);
+  transition-duration: 0.18s;
+}
+
+/* Focus: rule the letters out one by one until the odd one gives itself up. */
+[data-cue~="hide"] .brain-found {
+  opacity: 0;
+  transform: scale(0.72);
+  transition-duration: 0.18s;
+}
+[data-cue~="scan"] .brain-seen {
+  opacity: 0.3;
+  transition-delay: calc(var(--i) * 48ms);
+}
+[data-cue~="hide"]:not([data-cue~="reach"]) .brain-focus .brain-touch {
+  opacity: 0;
+}
+[data-cue~="reach"] .brain-focus .brain-touch {
+  transform: translate(95px, 131px);
+}
+[data-cue~="press"] .brain-focus .brain-found,
+[data-cue~="found"] .brain-focus .brain-found {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 0.45s var(--spring-lively),
+    opacity 0.1s var(--ease-out);
+}
+
+/* Pattern: three strokes. The line and the fingertip share every beat. */
+.brain-pattern .brain-touch {
+  transform: translate(50px, 47px);
+}
+.brain-pattern .brain-trace path {
+  stroke-dasharray: 683 700;
+}
+.brain-word .brain-trace path {
+  stroke-dasharray: 400 420;
+}
+.brain-trace {
+  transition: opacity 0.2s var(--ease-out);
+}
+.brain-trace path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.3s var(--ease-out);
+}
+[data-cue~="clear"] .brain-pattern .brain-trace,
+[data-cue~="clear"] .brain-word .brain-trace {
+  opacity: 0;
+}
+[data-cue~="clear"] .brain-pattern .brain-trace path {
+  stroke-dashoffset: 683;
+  transition: stroke-dashoffset 0s 0.2s;
+}
+[data-cue~="clear"] .brain-word .brain-trace path {
+  stroke-dashoffset: 400;
+  transition: stroke-dashoffset 0s 0.2s;
+}
+[data-cue~="clear"] .brain-stop {
+  opacity: 0;
+  transform: scale(0.6);
+}
+[data-cue~="press"] .brain-pattern .brain-is-stop-1,
+[data-cue~="top"] .brain-pattern :is(.brain-is-stop-2, .brain-is-stop-3),
+[data-cue~="cross"] .brain-pattern :is(.brain-is-stop-4, .brain-is-stop-5),
+[data-cue~="bottom"] .brain-pattern :is(.brain-is-stop-6, .brain-is-stop-7) {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 0.4s var(--spring-lively),
+    opacity 0.08s;
+}
+[data-cue~="top"] .brain-pattern .brain-is-stop-2 { transition-delay: 0.17s; }
+[data-cue~="top"] .brain-pattern .brain-is-stop-3 { transition-delay: 0.27s; }
+[data-cue~="cross"] .brain-pattern .brain-is-stop-4 { transition-delay: 0.21s; }
+[data-cue~="cross"] .brain-pattern .brain-is-stop-5 { transition-delay: 0.34s; }
+[data-cue~="bottom"] .brain-pattern .brain-is-stop-6 { transition-delay: 0.17s; }
+[data-cue~="bottom"] .brain-pattern .brain-is-stop-7 { transition-delay: 0.27s; }
+[data-cue~="top"] .brain-pattern .brain-trace {
+  opacity: 1;
+  transition-duration: 0s;
+}
+[data-cue~="top"] .brain-pattern .brain-trace path {
+  stroke-dashoffset: 483;
+  transition: stroke-dashoffset 0.36s var(--ease-in-out);
+}
+[data-cue~="cross"] .brain-pattern .brain-trace path {
+  stroke-dashoffset: 200;
+  transition-duration: 0.46s;
+}
+[data-cue~="bottom"] .brain-pattern .brain-trace path {
+  stroke-dashoffset: 0;
+  transition-duration: 0.36s;
+}
+[data-cue~="top"] .brain-pattern .brain-touch {
+  transform: translate(150px, 47px);
+  transition-duration: 0.2s, 0.36s;
+}
+[data-cue~="cross"] .brain-pattern .brain-touch {
+  transform: translate(50px, 147px);
+  transition-duration: 0.2s, 0.46s;
+}
+[data-cue~="bottom"] .brain-pattern .brain-touch {
+  transform: translate(150px, 147px);
+  transition-duration: 0.2s, 0.36s;
+}
+
+/* Word: drag from letter to letter. */
+.brain-word .brain-touch {
+  transform: translate(59px, 59px);
+}
+[data-cue~="clear"] .brain-word .brain-on {
+  opacity: 0;
+}
+[data-cue~="link-1"] .brain-is-link-1 .brain-on,
+[data-cue~="link-2"] .brain-is-link-2 .brain-on,
+[data-cue~="link-3"] .brain-is-link-3 .brain-on,
+[data-cue~="link-4"] .brain-is-link-4 .brain-on,
+[data-cue~="link-5"] .brain-is-link-5 .brain-on {
+  opacity: 1;
+  transition-duration: 0.09s;
+}
+[data-cue~="link-2"] .brain-is-link:is(.brain-is-link-2, .brain-is-link-3, .brain-is-link-4, .brain-is-link-5) .brain-on {
+  transition-delay: 0.09s;
+}
+[data-cue~="link-1"]:not([data-cue~="link-2"]) .brain-is-link-1 .brain-cap,
+[data-cue~="link-2"]:not([data-cue~="link-3"]) .brain-is-link-2 .brain-cap,
+[data-cue~="link-3"]:not([data-cue~="link-4"]) .brain-is-link-3 .brain-cap,
+[data-cue~="link-4"]:not([data-cue~="link-5"]) .brain-is-link-4 .brain-cap,
+[data-cue~="link-5"]:not([data-cue~="done"]) .brain-is-link-5 .brain-cap {
+  transform: translateY(4px);
+  transition: transform 0.1s var(--ease-out) 0.09s;
+}
+[data-cue~="link-2"] .brain-word .brain-trace {
+  opacity: 1;
+  transition-duration: 0s;
+}
+[data-cue~="link-2"] .brain-word .brain-trace path {
+  stroke-dashoffset: 300;
+  transition: stroke-dashoffset 0.2s var(--ease-in-out);
+}
+[data-cue~="link-3"] .brain-word .brain-trace path { stroke-dashoffset: 200; }
+[data-cue~="link-4"] .brain-word .brain-trace path { stroke-dashoffset: 100; }
+[data-cue~="link-5"] .brain-word .brain-trace path { stroke-dashoffset: 0; }
+[data-cue~="link-2"] .brain-word .brain-touch {
+  transform: translate(108px, 59px);
+  transition-duration: 0.2s;
+}
+[data-cue~="link-3"] .brain-word .brain-touch { transform: translate(108px, 108px); }
+[data-cue~="link-4"] .brain-word .brain-touch { transform: translate(157px, 108px); }
+[data-cue~="link-5"] .brain-word .brain-touch { transform: translate(157px, 157px); }
+
+/* Math: the question lands, the wrong key gets a look, the right one gets hit. */
+[data-cue~="clear"] .brain-math .brain-on {
+  opacity: 0;
+}
+[data-cue~="clear"] .brain-ask {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.92);
+  transition-duration: 0.16s;
+}
+[data-cue~="ask"] .brain-ask {
+  opacity: 1;
+  transform: none;
+  transition-duration: 0.36s;
+}
+[data-cue~="look"] .brain-math .brain-touch {
+  transform: translate(94px, 175px);
+}
+[data-cue~="reach"] .brain-math .brain-touch {
+  transform: translate(166px, 175px);
+}
+[data-cue~="press"] .brain-is-answer .brain-cap {
+  transform: translateY(4px);
+  transition: transform 0.1s var(--ease-out);
+}
+[data-cue~="press"] .brain-math .brain-on {
+  opacity: 1;
+  transition-duration: 0.1s;
+}
+[data-cue~="lift"] .brain-is-answer .brain-cap {
+  transform: none;
+  transition: transform 0.45s var(--spring-lively);
+}
+
+/* Stroop: the word pulls toward red. The ink says blue. */
+[data-cue~="clear"] .brain-choice {
+  opacity: 0;
+  transform: scale(0.72);
+}
+[data-cue~="tempt"] .brain-stroop .brain-touch {
+  transform: translate(62px, 160px);
+  transition-duration: 0.2s, 0.42s;
+}
+[data-cue~="switch"] .brain-stroop .brain-touch {
+  transform: translate(112px, 152px);
+  transition-duration: 0.2s, 0.34s;
+}
+[data-cue~="press"] .brain-is-blue .brain-cap {
+  transform: translateY(4px);
+  transition: transform 0.1s var(--ease-out);
+}
+[data-cue~="lift"] .brain-is-blue .brain-cap {
+  transform: none;
+  transition: transform 0.45s var(--spring-lively);
+}
+[data-cue~="press"] .brain-choice {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 0.45s var(--spring-lively),
+    opacity 0.1s;
+}
+
+/* Spot: check the pairs. Moons match, stars match, one house is still up. */
+.brain-circle circle {
+  stroke-dasharray: 100 110;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.3s var(--ease-out);
+}
+.brain-circle {
+  transition: opacity 0.18s var(--ease-out);
+}
+[data-cue~="clear"] .brain-circle {
+  opacity: 0;
+}
+[data-cue~="clear"] .brain-circle circle {
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 0s 0.18s;
+}
+[data-cue~="moons"]:not([data-cue~="stars"]) .brain-moon,
+[data-cue~="stars"]:not([data-cue~="houses"]) .brain-star,
+[data-cue~="houses"]:not([data-cue~="press"]) .brain-house {
+  transform: scale(1.22);
+  transition: transform 0.2s var(--ease-out);
+}
+[data-cue~="houses"]:not([data-cue~="press"]) .brain-house {
+  transform: scale(1.08);
+}
+[data-cue~="clear"]:not([data-cue~="reach"]) .brain-spot .brain-touch {
+  opacity: 0;
+}
+[data-cue~="reach"] .brain-spot .brain-touch {
+  transform: translate(154px, 134px);
+}
+[data-cue~="press"] .brain-circle {
+  opacity: 1;
+  transition-duration: 0s;
+}
+[data-cue~="press"] .brain-circle circle {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.46s var(--ease-in-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brain-art,
+  .brain-card:hover .brain-art,
+  .brain-card:active .brain-art {
+    transform: none;
+    transition: none;
+  }
+}

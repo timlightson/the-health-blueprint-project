@@ -1,0 +1,132 @@
+/* ─── Sport tiles ────────────────────────────────────────────────────────────
+   A pastel field, the 3D still on it, then the words in their own space. Only
+   the still moves. The tile never does, so it cannot slip out from under you. */
+.sport-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  scroll-margin-top: 96px;
+}
+.sport-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--r-md);
+  color: var(--lab-ink);
+  background: var(--lab-tile);
+}
+.sport-card:focus-visible {
+  outline: 3px solid var(--lab-accent);
+  outline-offset: 3px;
+  border-radius: var(--r-md);
+}
+.sport-art {
+  position: relative;
+  display: block;
+  flex: none;
+  aspect-ratio: 1 / 0.91;
+}
+.sport-still {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  /* Turns around the point where it would touch the floor. */
+  transform-origin: 50% 82%;
+  transition: transform 0.35s var(--spring-soft);
+}
+.sport-photo {
+  object-fit: cover;
+  opacity: 0;
+  transition:
+    opacity 0.25s ease,
+    transform 0.35s var(--spring-soft);
+}
+.has-photo .sport-photo {
+  opacity: 1;
+}
+.has-photo .sport-still {
+  visibility: hidden;
+}
+/* The still's empty bottom edge runs into this padding, never into the words,
+   and a photo gets the same gap, so swapping one in moves nothing. */
+.sport-words {
+  display: block;
+  padding: 16px 18px 18px;
+}
+.sport-name {
+  display: block;
+  font-size: 18px;
+  font-weight: 620;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variation-settings: "ROND" 100;
+}
+.sport-profile {
+  display: flex;
+  gap: 8px;
+  margin-top: 5px;
+  font-size: 14.5px;
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--lab-ink) 84%, var(--lab-tile));
+}
+.sport-profile i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 0.3em;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.sport-card:focus-visible .sport-still {
+  transform: translateY(-3%) rotate(-4deg) scale(1.03);
+}
+.sport-card:focus-visible .sport-photo {
+  transform: scale(1.04);
+}
+@media (hover: hover) and (pointer: fine) {
+  .sport-card:hover .sport-still {
+    transform: translateY(-3%) rotate(-4deg) scale(1.03);
+  }
+  .sport-card:hover .sport-photo {
+    transform: scale(1.04);
+  }
+}
+.sport-card:active .sport-still {
+  transform: scale(1.04, 0.93);
+  transition: transform 0.12s var(--ease-out);
+}
+
+@media (max-width: 1023px) {
+  .sport-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px) {
+  .sport-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .sport-words {
+    padding: 13px 14px 15px;
+  }
+  .sport-name {
+    font-size: 16.5px;
+  }
+  .sport-profile {
+    font-size: 13.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sport-still,
+  .sport-photo,
+  .sport-card:active .sport-still {
+    transition: none;
+  }
+  .sport-card .sport-still,
+  .sport-card .sport-photo {
+    transform: none !important;
+  }
+}

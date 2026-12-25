@@ -1,3 +1,20 @@
+# Visual redesign, December 24, 2026
+
+This replaces the October design described further down.
+
+**Idea:** every lab has one 3D object, and that object is the instrument. The battery drains with your day, the bottle empties as you sweat, the lungs breathe at your pace.
+
+- **Objects:** real-time three.js models in `components/three/`. One shared WebGL renderer copies each view to its own 2D canvas. Stills in `public/images/labs/objects/` show first, and stay if WebGL is missing. Preview and re-export them at `/studio` (dev only).
+- **Color:** one pastel tile, dark ink and accent per lab, in `LAB_THEMES` (`components/labs/labs-meta.tsx`).
+- **Type:** Google Sans Flex, one family, rounded axis for headings and numbers.
+- **CSS:** new layers are `system`, `objects`, `home`, `labs`, `pages`, `sports` and `games`. Unused rules were removed from `globals`, `editorial` and `lab-visuals`. They are in git history before this change.
+- **Controls:** drag the thing itself (`hooks/use-track.ts`). Drags also work with arrow keys.
+- **New lab:** build it from `components/labs/kit.tsx` (LabShell, LabBanner, LabBody, Stage, Panel, Facts, Science).
+- **Sport photos:** drop `/public/sports/{id}.jpg` in and add the id to `PHOTOS` in `components/labs/SportsGrid.tsx`.
+- **Numbers:** a fact check led to corrections across the labs, games, articles and sports data. Anything that is our own estimate says so on the page. Eight of the 16 sports were checked against sources.
+
+---
+
 # Visual redesign, October 18, 2026
 
 ## Direction and implementation

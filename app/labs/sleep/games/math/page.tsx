@@ -133,33 +133,33 @@ function MathGame({ difficulty, finish }: GameApi) {
   const barCol = pct > 50 ? "#0D9488" : pct > 25 ? "#D97706" : "#DC2626";
 
   return (
-    <div className="rounded p-6" style={{ backgroundColor: "#fff", border: "1px solid #E5E0D8" }}>
+    <div className="game-board">
       {phase === "idle" ? (
         <>
-          <p className="text-sm text-center mb-4" style={{ color: "#4A5568" }}>
+          <p className="text-sm text-center mb-4" style={{ color: "var(--ink-soft)" }}>
             Ten problems. Pick the right answer before the timer runs out.
           </p>
           <button
             onClick={begin}
-            className="w-full rounded text-sm font-semibold"
-            style={{ backgroundColor: "#001A33", color: "#fff", padding: "13px", minHeight: "44px" }}
+            className="button button-ink w-full"
+            style={{ backgroundColor: "var(--lab-ink)", color: "#fff", padding: "13px", minHeight: "44px" }}
           >
             Start
           </button>
         </>
       ) : (
         <>
-          <div className="flex justify-between text-xs mb-2" style={{ color: "#9CA3AF" }}>
+          <div className="flex justify-between text-xs mb-2" style={{ color: "var(--ink-soft)" }}>
             <span>
               Problem {idx + 1} of {COUNT}
             </span>
           </div>
-          <div className="rounded-full overflow-hidden mb-6" style={{ height: "6px", backgroundColor: "#E5E0D8" }}>
+          <div className="rounded-full overflow-hidden mb-6" style={{ height: "6px", backgroundColor: "var(--hairline)" }}>
             <div style={{ width: `${pct}%`, height: "100%", backgroundColor: barCol, transition: "width 0.1s linear" }} />
           </div>
 
-          <p className="text-center font-bold mb-6" style={{ fontSize: "44px", color: "#001A33" }}>
-            {problem?.text} <span style={{ color: "#9CA3AF" }}>= ?</span>
+          <p className="text-center font-bold mb-6" style={{ fontSize: "44px", color: "var(--lab-ink)" }}>
+            {problem?.text} <span style={{ color: "var(--ink-soft)" }}>= ?</span>
           </p>
 
           <div className="grid grid-cols-2 gap-3">
@@ -170,9 +170,9 @@ function MathGame({ difficulty, finish }: GameApi) {
                   ? "#0D9488"
                   : opt === picked
                   ? "#DC2626"
-                  : "#F9F7F2"
-                : "#F9F7F2";
-              const fg = revealed && (isAnswer || opt === picked) ? "#fff" : "#001A33";
+                  : "var(--canvas)"
+                : "var(--canvas)";
+              const fg = revealed && (isAnswer || opt === picked) ? "#fff" : "var(--lab-ink)";
               return (
                 <button
                   key={opt}
@@ -182,7 +182,7 @@ function MathGame({ difficulty, finish }: GameApi) {
                     padding: "16px",
                     minHeight: "44px",
                     borderRadius: "6px",
-                    border: "1px solid #E5E0D8",
+                    border: "1px solid var(--hairline)",
                     backgroundColor: bg,
                     color: fg,
                     fontSize: "22px",

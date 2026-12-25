@@ -2,8 +2,8 @@
 
 import ActivityGlyph from "./ActivityGlyph";
 import { useState, useRef, useMemo, useEffect, type Dispatch, type SetStateAction } from "react";
+import { X } from "lucide-react";
 import { playSound } from "@/lib/sleep-sound";
-import LiquidGlass from "@/components/labs/LiquidGlass";
 
 // ─── Build Your Day — drag activities onto a timeline, watch your energy curve ──
 
@@ -13,17 +13,15 @@ const SPAN = END_H - START_H; // 18 hours
 export const STEP = 0.25;
 export const SAMPLES = Math.round(SPAN / STEP) + 1;
 
-// SVG layout (viewBox units)
-const VW = 720;
-const PADL = 38;
-const PADR = 14;
-const PLOTW = VW - PADL - PADR;
-const PLOT_TOP = 16;
-const PLOT_H = 138;
+// Drawn at real pixel size, so labels stay readable at any width.
+const PADL = 26;
+const PADR = 26;
+const PLOT_TOP = 34;
+const PLOT_H = 190;
 const PLOT_BOT = PLOT_TOP + PLOT_H;
-const AXIS_Y = PLOT_BOT + 16;
-const BAND_Y0 = PLOT_BOT + 26;
-const VH = 232;
+const AXIS_Y = PLOT_BOT + 28;
+const BAND_Y0 = PLOT_BOT + 44;
+const CHIP = 46;
 export const E_MAX = 1.15;
 
 function clamp(v: number, lo: number, hi: number) {
@@ -48,7 +46,6 @@ const fade = (s: number, t: number, dur: number, v: number) =>
 
 interface Activity {
   key: string;
-  emoji: string;
   label: string;
   dur: number;
   tip: string;
@@ -58,15 +55,13 @@ interface Activity {
 const ACTIVITIES: Activity[] = [
   {
     key: "sleep",
-    emoji: "😴",
     label: "Night sleep",
     dur: 8,
-    tip: "Sets your baseline energy for the whole day. Change the hours with the sleep slider.",
+    tip: "Sets your baseline energy for the whole day.",
     fx: () => 0,
   },
   {
     key: "breakfast",
-    emoji: "🍳",
     label: "Breakfast",
     dur: 0.33,
     tip: "Steadies your morning and softens the early dip.",
@@ -74,7 +69,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "homework",
-    emoji: "📖",
     label: "Homework",
     dur: 1,
     tip: "A steady drain. It hits harder when it's late at night.",
@@ -82,7 +76,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "test",
-    emoji: "📝",
     label: "Test or quiz",
     dur: 1,
     tip: "Burns through focus fast, and leaves you flat for a bit after.",
@@ -90,7 +83,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "class",
-    emoji: "🏫",
     label: "Class",
     dur: 1,
     tip: "A slow, low-level drain on your focus.",
@@ -98,7 +90,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "sports",
-    emoji: "🏃",
     label: "Sports practice",
     dur: 1.5,
     tip: "Tiring while you do it, then a short lift right after.",
@@ -106,7 +97,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "gym",
-    emoji: "💪",
     label: "Gym workout",
     dur: 1,
     tip: "Drains you in the moment, with a small bump afterward.",
@@ -114,7 +104,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "walk",
-    emoji: "🚶",
     label: "Walk / move",
     dur: 0.5,
     tip: "A light reset that clears mental fatigue and smooths dips.",
@@ -122,7 +111,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "lunch",
-    emoji: "🍎",
     label: "Lunch",
     dur: 0.5,
     tip: "A small lift, then sometimes a slight dip right after.",
@@ -130,7 +118,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "dinner",
-    emoji: "🍽️",
     label: "Dinner",
     dur: 0.75,
     tip: "Helps your energy settle into the evening.",
@@ -138,10 +125,9 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "coffee",
-    emoji: "☕",
     label: "Coffee",
     dur: 0.25,
-    tip: "Quick lift, fades over about 4 hours, then a small dip below normal.",
+    tip: "A quick lift that fades slowly. Half of it is still in you about 5 hours later.",
     fx: (s, t) =>
       t < s
         ? 0
@@ -153,10 +139,9 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "energy",
-    emoji: "🥤",
     label: "Energy drink",
     dur: 0.25,
-    tip: "A bigger spike that holds longer, then a sharper crash.",
+    tip: "A bigger dose, so there is more left in you at bedtime.",
     fx: (s, t) =>
       t < s
         ? 0
@@ -168,7 +153,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "study",
-    emoji: "📚",
     label: "Studying",
     dur: 1,
     tip: "A steady focus drain with no built-in recovery.",
@@ -176,7 +160,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "phone",
-    emoji: "📱",
     label: "Phone scroll",
     dur: 0.5,
     tip: "Looks like rest, but keeps your brain on. Late at night it pushes sleep later.",
@@ -188,7 +171,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "gaming",
-    emoji: "🎮",
     label: "Gaming",
     dur: 1,
     tip: "Engaging but tiring, with a slow cooldown afterward.",
@@ -196,7 +178,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "friends",
-    emoji: "💬",
     label: "Friends",
     dur: 1,
     tip: "An emotional lift with very little energy cost.",
@@ -204,7 +185,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "work",
-    emoji: "💼",
     label: "Work shift",
     dur: 3,
     tip: "A long, steady drain that builds over the shift.",
@@ -212,7 +192,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "music",
-    emoji: "🎵",
     label: "Music / chill",
     dur: 0.5,
     tip: "Low-key recovery time for your nervous system.",
@@ -220,7 +199,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "nap",
-    emoji: "😴",
     label: "Short nap",
     dur: 0.33,
     tip: "A quick recharge that lifts your alertness for a couple hours.",
@@ -231,7 +209,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "longnap",
-    emoji: "💤",
     label: "Long nap",
     dur: 0.75,
     tip: "Strong recovery, but you wake up groggy and it can dent tonight's sleep.",
@@ -242,7 +219,6 @@ const ACTIVITIES: Activity[] = [
   },
   {
     key: "winddown",
-    emoji: "🌙",
     label: "Wind-down",
     dur: 0.75,
     tip: "No screens, less stimulation. Helps you fall asleep faster.",
@@ -445,7 +421,6 @@ export const INITIAL_PLACED: Placed[] = [
 
 // ─── Geometry ─────────────────────────────────────────────────────────────────
 
-const xFor = (t: number) => PADL + ((t - START_H) / SPAN) * PLOTW;
 const yFor = (e: number) => PLOT_TOP + (1 - clamp(e, 0, E_MAX) / E_MAX) * PLOT_H;
 
 function smoothPath(pts: { x: number; y: number }[]): string {
@@ -487,6 +462,15 @@ export default function BuildYourDay({
   const [dropSlot, setDropSlot] = useState<number | null>(null);
   const [liveMsg, setLiveMsg] = useState("");
   const wrapRef = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(1000);
+  useEffect(() => {
+    if (!wrapRef.current) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(wrapRef.current);
+    return () => observer.disconnect();
+  }, []);
+  const plotW = width - PADL - PADR;
+  const xFor = (t: number) => PADL + ((t - START_H) / SPAN) * plotW;
 
   const announce = (m: string) => setLiveMsg(m);
 
@@ -500,8 +484,7 @@ export default function BuildYourDay({
     const r = el.getBoundingClientRect();
     if (clientX < r.left - 12 || clientX > r.right + 12) return null;
     if (clientY < r.top - 40 || clientY > r.bottom + 40) return null;
-    const vx = ((clientX - r.left) / r.width) * VW;
-    let t = START_H + ((vx - PADL) / PLOTW) * SPAN;
+    let t = START_H + ((clientX - r.left - PADL) / plotW) * SPAN;
     t = Math.round(t * 2) / 2;
     return clamp(t, START_H, END_H);
   };
@@ -646,356 +629,123 @@ export default function BuildYourDay({
     1,
   )},${PLOT_BOT} Z`;
 
-  // Placed badge layout (zig-zag rows when crowded)
-  const sortedPlaced = [...placed].sort((a, b) => a.start - b.start);
-  const badges: { p: Placed; cx: number; row: number }[] = [];
-  {
-    let lastX = -999;
-    let lastRow = 1;
-    for (const p of sortedPlaced) {
-      const cx = clamp(xFor(p.start), PADL + 13, PADL + PLOTW - 13);
-      const row = cx - lastX < 30 ? (lastRow === 0 ? 1 : 0) : 0;
-      badges.push({ p, cx, row });
-      lastRow = row;
-      lastX = cx;
-    }
-  }
-  const rowY = (row: number) => BAND_Y0 + 13 + row * 26;
-
-  const HOURS = [6, 8, 10, 12, 14, 16, 18, 20, 22, 24];
+  // Give each placed activity the first row where it does not touch another.
+  const ends: number[] = [];
+  const badges = [...placed]
+    .sort((a, b) => a.start - b.start)
+    .map((p) => {
+      const cx = clamp(xFor(p.start), CHIP / 2, width - CHIP / 2);
+      let row = ends.findIndex((end) => cx - CHIP / 2 >= end + 2);
+      if (row < 0) row = ends.length;
+      ends[row] = cx + CHIP / 2;
+      return { p, cx, row };
+    });
+  const bandH = Math.max(1, ends.length) * (CHIP + 4);
+  const height = BAND_Y0 + bandH;
+  const hours = (width > 620 ? [6, 9, 12, 15, 18, 21, 24] : [6, 12, 18, 24]);
+  const selected = placed.find((p) => p.id === selectedId);
+  const hint = placed.find((p) => p.id === hoveredId) ?? selected;
 
   return (
-    <div className="w-full">
-      <LiquidGlass radius={24} bezel={24} scale={50} style={{ padding: "20px" }}>
-        {/* Presets */}
-        <div className="flex flex-wrap gap-2 mb-4">
-          {[...Object.keys(PRESETS), "Clear all"].map((name) => (
-            <button
-              key={name}
-              onClick={() => applyPreset(name)}
-              className="text-xs font-semibold rounded-full lg-press"
-              style={{
-                padding: "7px 13px",
-                minHeight: "34px",
-                background: name === "Clear all"
-                  ? "rgba(255,255,255,0.5)"
-                  : "linear-gradient(165deg, rgba(13,148,136,0.20), rgba(255,255,255,0.4))",
-                color: name === "Clear all" ? "var(--ink-soft)" : "#0B6F65",
-                border: `1px solid ${name === "Clear all" ? "rgba(255,255,255,0.6)" : "rgba(13,148,136,0.32)"}`,
-                boxShadow: "inset 0 1px 0 rgba(255,255,255,0.7)",
-              }}
-            >
-              {name}
-            </button>
+    <div className="builder">
+      <div className="builder-presets" role="group" aria-label="Start from an example day">
+        {[...Object.keys(PRESETS), "Clear all"].map((name) => (
+          <button key={name} type="button" className={`button ${name === "Clear all" ? "button-quiet" : "button-tint"}`} onClick={() => applyPreset(name)}>
+            {name}
+          </button>
+        ))}
+      </div>
+
+      <div
+        ref={wrapRef}
+        className={`builder-day ${armed ? "is-armed" : ""}`}
+        style={{ height }}
+        tabIndex={0}
+        role="application"
+        aria-label="Day timeline. Press Up or Down to pick a placed activity, Left or Right to move it, hold Shift for one-hour jumps, and Delete to remove it."
+        onKeyDown={onTimelineKeyDown}
+        onClick={onTimelineClick}
+      >
+        <svg width={width} height={height} aria-hidden="true">
+          <defs>
+            <linearGradient id="byd-line" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={PLOT_TOP} y2={PLOT_BOT}>
+              <stop offset="0.36" stopColor="#1f9d63" />
+              <stop offset="0.56" stopColor="#e59a1c" />
+              <stop offset="0.76" stopColor="#dd4a35" />
+            </linearGradient>
+          </defs>
+          <rect className="builder-dip" x={xFor(13.5)} y={PLOT_TOP} width={xFor(15.5) - xFor(13.5)} height={PLOT_H} rx="10" />
+          <text x={xFor(14.5)} y={PLOT_TOP - 11} textAnchor="middle">{width > 620 ? "The afternoon dip" : "Dip"}</text>
+          <text x={PADL} y={PLOT_TOP + 6}>Fresh</text>
+          <text x={PADL} y={PLOT_BOT - 10}>Tired</text>
+          {dropSlot !== null && <rect className="builder-slot" x={xFor(dropSlot) - 12} y={PLOT_TOP} width="24" height={height - PLOT_TOP} rx="12" />}
+          <path d={areaPath} fill="url(#byd-line)" fillOpacity="0.15" />
+          <path d={linePath} fill="none" stroke="url(#byd-line)" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" />
+          <line className="builder-base" x1={PADL} x2={PADL + plotW} y1={PLOT_BOT} y2={PLOT_BOT} />
+          {hours.map((h) => (
+            <text key={h} x={xFor(h)} y={AXIS_Y} textAnchor={h === 6 ? "start" : h === 24 ? "end" : "middle"}>{fmtTime(h)}</text>
           ))}
-        </div>
-
-        {/* Timeline */}
-        <div
-          ref={wrapRef}
-          tabIndex={0}
-          role="application"
-          aria-label="Day timeline. Press Up or Down to pick a placed activity, Left or Right to move it earlier or later, hold Shift for one-hour jumps, and Delete to remove it."
-          onKeyDown={onTimelineKeyDown}
-          style={{ position: "relative", borderRadius: 8 }}
-        >
-          <svg
-            viewBox={`0 0 ${VW} ${VH}`}
-            width="100%"
-            onClick={onTimelineClick}
-            style={{ display: "block", cursor: armed ? "copy" : "default" }}
+        </svg>
+        {badges.map(({ p, cx, row }) => (
+          <div
+            key={p.id}
+            className={`builder-chip ${selectedId === p.id ? "is-picked" : ""}`}
+            style={{ transform: `translate(${cx - CHIP / 2}px, ${BAND_Y0 + row * (CHIP + 4)}px)` }}
+            onClick={(e) => e.stopPropagation()}
+            onPointerEnter={() => setHoveredId(p.id)}
+            onPointerLeave={() => setHoveredId((h) => (h === p.id ? null : h))}
+            onPointerDown={(e) => startDrag(e, { kind: "move", type: p.type, placedId: p.id })}
           >
-            <defs>
-              <linearGradient
-                id="bydCurve"
-                gradientUnits="userSpaceOnUse"
-                x1="0"
-                y1={PLOT_TOP}
-                x2="0"
-                y2={PLOT_BOT}
-              >
-                <stop offset="0" stopColor="#0D9488" />
-                <stop offset="0.4" stopColor="#0D9488" />
-                <stop offset="0.56" stopColor="#D97706" />
-                <stop offset="0.74" stopColor="#DC2626" />
-                <stop offset="1" stopColor="#DC2626" />
-              </linearGradient>
-            </defs>
-
-            {/* y guide labels */}
-            <text x="6" y={PLOT_TOP + 10} fontSize="9" fill="#0D9488" fontWeight="600">
-              Fresh
-            </text>
-            <text x="6" y={PLOT_BOT - 2} fontSize="9" fill="#DC2626" fontWeight="600">
-              Tired
-            </text>
-
-            {/* hour gridlines + circadian-dip shading */}
-            <rect
-              x={xFor(13.5)}
-              y={PLOT_TOP}
-              width={xFor(15.5) - xFor(13.5)}
-              height={PLOT_H}
-              fill="#00000008"
-            />
-            {HOURS.map((h) => (
-              <line
-                key={h}
-                x1={xFor(h)}
-                y1={PLOT_TOP}
-                x2={xFor(h)}
-                y2={PLOT_BOT}
-                stroke="#F0EDE6"
-                strokeWidth="1"
-              />
-            ))}
-            <line x1={PADL} y1={PLOT_BOT} x2={PADL + PLOTW} y2={PLOT_BOT} stroke="#E5E0D8" strokeWidth="1" />
-
-            {/* drop slot highlight */}
-            {dropSlot !== null && (
-              <rect
-                x={xFor(dropSlot) - 9}
-                y={PLOT_TOP}
-                width="18"
-                height={BAND_Y0 + 52 - PLOT_TOP}
-                fill="#0D948822"
-                rx="3"
-              />
-            )}
-
-            {/* energy curve */}
-            <path d={areaPath} fill="url(#bydCurve)" fillOpacity="0.14" stroke="none" />
-            <path
-              d={linePath}
-              fill="none"
-              stroke="url(#bydCurve)"
-              strokeWidth="3"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-
-            {/* hour labels */}
-            {HOURS.map((h) => (
-              <text
-                key={h}
-                x={xFor(h)}
-                y={AXIS_Y}
-                textAnchor="middle"
-                fontSize="9"
-                fill="#9CA3AF"
-              >
-                {h === 24 ? "12a" : h === 12 ? "12p" : h > 12 ? `${h - 12}p` : `${h}a`}
-              </text>
-            ))}
-
-            {/* placed activity badges */}
-            {badges.map(({ p, cx, row }) => {
-              const cy = rowY(row);
-              const sel = selectedId === p.id;
-              return (
-                <g
-                  key={p.id}
-                  onClick={(e) => e.stopPropagation()}
-                  onPointerEnter={() => setHoveredId(p.id)}
-                  onPointerLeave={() => setHoveredId((h) => (h === p.id ? null : h))}
-                  style={{ cursor: "grab" }}
-                >
-                  <circle
-                    cx={cx}
-                    cy={cy}
-                    r="20"
-                    fill="transparent"
-                    onPointerDown={(e) => {
-                      e.stopPropagation();
-                      startDrag(e, { kind: "move", type: p.type, placedId: p.id });
-                    }}
-                  />
-                  <circle
-                    cx={cx}
-                    cy={cy}
-                    r="13"
-                    fill="#fff"
-                    stroke={sel ? "#001A33" : "#E5E0D8"}
-                    strokeWidth={sel ? "2" : "1"}
-                    style={{ pointerEvents: "none" }}
-                  />
-                  <foreignObject x={cx-11} y={cy-11} width="22" height="22" style={{pointerEvents:"none"}}><ActivityGlyph kind={p.type} compact /></foreignObject>
-                  {sel && (
-                    <g
-                      onPointerDown={(e) => {
-                        e.stopPropagation();
-                        removeActivity(p.id);
-                      }}
-                      style={{ cursor: "pointer" }}
-                    >
-                      <circle cx={cx + 12} cy={cy - 12} r="8" fill="#DC2626" />
-                      <text
-                        x={cx + 12}
-                        y={cy - 8.5}
-                        textAnchor="middle"
-                        fontSize="11"
-                        fill="#fff"
-                        fontWeight="700"
-                        style={{ pointerEvents: "none" }}
-                      >
-                        ×
-                      </text>
-                    </g>
-                  )}
-                </g>
-              );
-            })}
-          </svg>
-
-          {/* hover tooltip */}
-          {(() => {
-            if (!hoveredId) return null;
-            const b = badges.find((x) => x.p.id === hoveredId);
-            if (!b) return null;
-            const act = ACT[b.p.type];
-            return (
-              <div
-                style={{
-                  position: "absolute",
-                  left: `${(b.cx / VW) * 100}%`,
-                  top: `${(rowY(b.row) / VH) * 100}%`,
-                  transform: "translate(-50%, calc(-100% - 20px))",
-                  pointerEvents: "none",
-                  backgroundColor: "#001A33",
-                  color: "#fff",
-                  borderRadius: "5px",
-                  padding: "6px 9px",
-                  width: "186px",
-                  zIndex: 5,
-                }}
-              >
-                <p className="text-xs font-bold mb-0.5">{act.label}</p>
-                <p className="text-xs" style={{ color: "#CBD5E1", lineHeight: 1.4 }}>
-                  {act.tip}
-                </p>
-              </div>
-            );
-          })()}
-        </div>
-
-        {/* armed hint */}
-        {armed && (
-          <p className="text-xs mt-2 font-medium" style={{ color: "#0D9488" }}>
-            Tap the timeline to drop {ACT[armed].label}. Tap the tile again to cancel.
-          </p>
-        )}
-
-        {/* Activity library */}
-        <p className="text-xs font-semibold uppercase tracking-wider mt-5 mb-2" style={{ color: "var(--ink-soft)" }}>
-          Activities
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {ACTIVITIES.map((a) => {
-            const isArmed = armed === a.key;
-            return (
-              <div
-                key={a.key}
-                role="button"
-                tabIndex={0}
-                aria-label={`Add ${a.label} to your day. ${a.tip}`}
-                aria-pressed={isArmed}
-                onPointerDown={(e) => startDrag(e, { kind: "new", type: a.key })}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    addViaKeyboard(a.key);
-                  }
-                }}
-                title={a.tip}
-                style={{
-                  width: "78px",
-                  height: "100px",
-                  flexShrink: 0,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "5px",
-                  borderRadius: "16px",
-                  background: isArmed
-                    ? "linear-gradient(165deg, rgba(13,148,136,0.22), rgba(255,255,255,0.5))"
-                    : "linear-gradient(170deg, rgba(255,255,255,0.72), rgba(255,255,255,0.42))",
-                  backdropFilter: "blur(8px)",
-                  WebkitBackdropFilter: "blur(8px)",
-                  border: `1px solid ${isArmed ? "rgba(13,148,136,0.55)" : "rgba(255,255,255,0.7)"}`,
-                  boxShadow: isArmed
-                    ? "0 0 0 3px rgba(13,148,136,0.18), inset 0 1px 0 rgba(255,255,255,0.85)"
-                    : "inset 0 1.5px 1px -0.5px rgba(255,255,255,0.95), 0 5px 12px -5px rgba(20,30,60,0.22)",
-                  cursor: "grab",
-                  touchAction: "none",
-                  userSelect: "none",
-                  transform: isArmed ? "translateY(-2px)" : "none",
-                  transition: "transform 0.2s var(--spring), box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease",
-                }}
-              >
-                <ActivityGlyph kind={a.key} />
-                <span
-                  className="text-center"
-                  style={{ fontSize: "10px", color: "var(--ink-soft)", lineHeight: 1.15, padding: "0 2px" }}
-                >
-                  {a.label}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-        <p className="text-xs mt-2" style={{ color: "var(--ink-faint)" }}>
-          Drag a tile onto the timeline, or tap it then tap a time. Tap a placed activity to move or remove it.
-          On a keyboard, focus a tile and press Enter to drop it, then use the arrow keys on the timeline to move it.
-        </p>
-
-        {/* Screen-reader announcements for keyboard actions */}
-        <div aria-live="polite" className="sr-only">
-          {liveMsg}
-        </div>
-
-        {/* Live insights */}
-        <div className="mt-5 pt-4 border-t" style={{ borderColor: "rgba(11,26,43,0.10)" }}>
-          <p className="text-xs font-semibold uppercase tracking-wider mb-2" style={{ color: "var(--ink-soft)" }}>
-            Reading your day
-          </p>
-          <div className="space-y-2">
-            {insights.map((line, i) => (
-              <div key={i} className="flex items-start gap-2 text-sm" style={{ color: "var(--ink-soft)" }}>
-                <span
-                  className="flex-shrink-0 rounded-full block"
-                  style={{ width: "5px", height: "5px", marginTop: "7px", backgroundColor: "#0D9488" }}
-                />
-                <span>{line}</span>
-              </div>
-            ))}
+            <ActivityGlyph kind={p.type} />
           </div>
-        </div>
-      </LiquidGlass>
+        ))}
+      </div>
 
-      {/* drag ghost */}
+      <div className="builder-hint">
+        {armed ? (
+          <p>Now tap the day where {ACT[armed].label.toLowerCase()} goes. Tap the tile again to cancel.</p>
+        ) : hint ? (
+          <p><b>{ACT[hint.type].label}{hint.type === "sleep" ? "" : `, ${fmtTime(hint.start)}`}.</b> {ACT[hint.type].tip}</p>
+        ) : (
+          <p>Drag an activity onto the day, or tap it and then tap a time.</p>
+        )}
+        {selected && !armed && (
+          <button type="button" className="button button-quiet" onClick={() => removeActivity(selected.id)}>
+            <X size={17} aria-hidden="true" /> Remove
+          </button>
+        )}
+      </div>
+
+      <div className="builder-tiles">
+        {ACTIVITIES.filter((a) => a.key !== "sleep").map((a) => (
+          <div
+            key={a.key}
+            role="button"
+            tabIndex={0}
+            className={armed === a.key ? "is-armed" : ""}
+            aria-label={`Add ${a.label} to your day. ${a.tip}`}
+            aria-pressed={armed === a.key}
+            onPointerDown={(e) => startDrag(e, { kind: "new", type: a.key })}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                addViaKeyboard(a.key);
+              }
+            }}
+          >
+            <ActivityGlyph kind={a.key} />
+            <span>{a.label}</span>
+          </div>
+        ))}
+      </div>
+      <p aria-live="polite" className="sr-only">{liveMsg}</p>
+
+      <ul className="builder-read" aria-label="Reading your day">
+        {insights.map((line) => <li key={line}>{line}</li>)}
+      </ul>
+
       {ghost && (
-        <div
-          style={{
-            position: "fixed",
-            left: ghost.x,
-            top: ghost.y,
-            transform: "translate(-50%, -50%) rotate(-4deg)",
-            pointerEvents: "none",
-            zIndex: 60,
-            width: "58px",
-            height: "58px",
-            borderRadius: "8px",
-            backgroundColor: "#fff",
-            border: "2px solid #0D9488",
-            boxShadow: "0 6px 16px rgba(0,0,0,0.18)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            opacity: 0.92,
-            fontSize: "26px",
-          }}
-        >
+        <div className="builder-ghost" style={{ transform: `translate(${ghost.x - 34}px, ${ghost.y - 34}px) rotate(-5deg)` }}>
           <ActivityGlyph kind={ghost.type} />
         </div>
       )}

@@ -1,172 +1,268 @@
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { useId, useState, ViewTransition, type CSSProperties, type ReactNode } from "react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { MotionToggle } from "@/components/home/CoverMotion";
 import { LabHeader, HeaderBadge, LabFooter } from "@/components/labs/LabChrome";
-import BlueprintArt from "@/components/home/BlueprintArt";
-import type { LabId } from "@/components/labs/labs-meta";
+import LabObject from "@/components/three/LabObject";
+import { labVars, type LabId } from "@/components/labs/labs-meta";
 
-// ─── Shared lab kit ───────────────────────────────────────────────────────────
-// Primitives every lab is built from, so a new lab is a short, consistent file.
-// Native controls throughout, so keyboard and screen readers work for free.
+// ─── The lab kit ─────────────────────────────────────────────────────────────
+// Every lab is built from these pieces, so lab #10 is one short file: a Shell, a
+// Banner whose object shows the lab's live number, Stages for games, Panels for
+// everything else, then Facts and Science.
 
-/** Full-page shell: aurora backdrop, sticky glass header, main column, footer. */
+/** Page frame. Sets the lab's colors for everything inside it. */
 export function LabShell({
   lab,
   badge,
   children,
 }: {
   lab: LabId;
-  badge?: { color: string; text: string };
+  badge?: { color?: string; text: string };
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: "transparent", position: "relative" }}>
-      <div className="lab-aurora" aria-hidden="true" />
-      <LabHeader lab={lab} badge={badge ? <HeaderBadge color={badge.color}>{badge.text}</HeaderBadge> : undefined} />
-      <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto" style={{ position: "relative", zIndex: 10 }}>
-        <div className="lab-shell-content">{children}</div>
+    <div className="lab" style={labVars(lab)}>
+      <LabHeader
+        lab={lab}
+        badge={badge ? <HeaderBadge color={badge.color}>{badge.text}</HeaderBadge> : undefined}
+      />
+      <main id="main-content" tabIndex={-1}>
+        {children}
       </main>
       <LabFooter />
     </div>
   );
 }
 
-/** Centered kicker / title / subtitle block used at the top of every lab. */
-export function LabHero({ lab, title, subtitle }: { lab?: LabId; kicker: string; title: string; subtitle: string; accent: string }) {
-  return <div className="lab-hero-editorial"><div><h1>{title}</h1><p>{subtitle}</p></div>{lab && <div className="lab-hero-art"><BlueprintArt id={lab} /></div>}</div>;
-}
-
-/** Glass segmented control for small option sets. */
-export function Segmented<T extends string>({
-  options,
+/**
+ * The top of a lab, and the same tile the reader tapped on the homepage. Pass
+ * `value` (0 to 1) and the object acts it out; `reading` says it in words.
+ */
+export function LabBanner({
+  lab,
+  title,
+  subtitle,
   value,
-  onChange,
-  ariaLabel,
+  reading,
+  tall = false,
+  children,
 }: {
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (v: T) => void;
-  ariaLabel: string;
+  lab: LabId;
+  title: ReactNode;
+  subtitle: ReactNode;
+  value?: number;
+  reading?: ReactNode;
+  /** Room for controls under the words. */
+  tall?: boolean;
+  children?: ReactNode;
 }) {
   return (
-    <div className="lg-segment inline-flex rounded-full" style={{ padding: "3px", gap: "2px" }} role="group" aria-label={ariaLabel}>
-      {options.map((o) => {
-        const active = o.value === value;
-        return (
-          <button
-            key={o.value}
-            onClick={() => onChange(o.value)}
-            aria-pressed={active}
-            className={`rounded-full text-xs font-semibold px-4 ${active ? "lg-segment-active" : ""}`}
-            style={{ minHeight: "44px", color: active ? "var(--ink)" : "var(--ink-soft)" }}
-          >
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
+    <section className={`banner ${tall ? "is-tall" : ""}`} data-object-scope>
+      <ViewTransition name={`tile-${lab}`} share="morph" default="none">
+        <div className="banner-tile" />
+      </ViewTransition>
+      <div className="banner-words">
+        <h1>{title}</h1>
+        <p>{subtitle}</p>
+        {children}
+      </div>
+      <div className="banner-side">
+        <ViewTransition name={`object-${lab}`} share="morph" default="none">
+          <div className="banner-object">
+            <LabObject id={lab} value={value} priority />
+          </div>
+        </ViewTransition>
+        {reading && <p className="reading">{reading}</p>}
+      </div>
+      <MotionToggle className="on-tile" />
+    </section>
   );
 }
 
-/** Selectable glass chips (e.g. presets). */
-export function Chips<T extends string>({
-  options,
-  value,
-  onChange,
-  accent,
-  ariaLabel,
+/** Column everything below the banner sits in. */
+export function LabBody({ children }: { children: ReactNode }) {
+  return <div className="lab-body">{children}</div>;
+}
+
+/** Dark, focused surface for games and simulations. */
+export function Stage({
+  children,
+  className = "",
+  style,
 }: {
-  options: { value: T; label: string }[];
-  value: T | null;
-  onChange: (v: T) => void;
-  accent: string;
-  ariaLabel: string;
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
 }) {
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={ariaLabel}>
-      {options.map((o) => {
-        const active = o.value === value;
-        return (
-          <button
-            key={o.value}
-            onClick={() => onChange(o.value)}
-            aria-pressed={active}
-            className="text-xs font-semibold rounded-full lg-pill"
-            style={{
-              minHeight: "44px",
-              padding: "0 14px",
-              color: active ? "#fff" : "var(--ink-soft)",
-              background: active ? accent : undefined,
-              borderColor: active ? accent : undefined,
-            }}
-          >
-            {o.label}
-          </button>
-        );
-      })}
-    </div>
+    <section className={`stage ${className}`} style={style}>
+      {children}
+    </section>
   );
 }
 
-/** Small glass stat tile. */
-export function StatTile({ value, label, accent }: { value: string; label: string; accent: string }) {
+/** White surface with a heading that says what you are looking at. */
+export function Panel({
+  title,
+  note,
+  aside,
+  children,
+  className = "",
+}: {
+  title?: ReactNode;
+  note?: ReactNode;
+  aside?: ReactNode;
+  children?: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="lab-stat-tile lg p-4 text-center" style={{ borderRadius: "16px", "--lab-stat-accent": accent } as CSSProperties}>
+    <section className={`panel ${className}`}>
+      {(title || aside) && (
+        <div className="panel-head">
+          <div>
+            {title && <h2>{title}</h2>}
+            {note && <p>{note}</p>}
+          </div>
+          {aside}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+/** One choice out of a few. The marker slides to whichever is picked. */
+export function Segments<Value extends string>({
+  options,
+  value,
+  onChange,
+  label,
+}: {
+  options: { value: Value; label: ReactNode }[];
+  value: Value;
+  onChange: (value: Value) => void;
+  label: string;
+}) {
+  const index = options.findIndex((option) => option.value === value);
+  return (
+    <div
+      className="segments"
+      role="group"
+      aria-label={label}
+      style={{ "--count": options.length, "--index": index } as CSSProperties}
+    >
       <i aria-hidden="true" />
-      <div className="text-2xl font-bold tabular-nums leading-none" style={{ color: accent, letterSpacing: "-0.02em" }}>{value}</div>
-      <div className="text-xs mt-1.5" style={{ color: "var(--ink-soft)", lineHeight: 1.35 }}>{label}</div>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          aria-pressed={option.value === value}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   );
 }
 
-/** Collapsible science section with cited points. */
-export function SciencePanel({
-  accent,
-  intro,
-  points,
-  sources,
+/** Three things worth remembering. */
+export function Facts({ items }: { items: { value: string; label: string }[] }) {
+  return (
+    <dl className="facts">
+      {items.map((item) => (
+        <div key={item.value + item.label}>
+          <dt className="round">{item.value}</dt>
+          <dd>{item.label}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** A section that opens and closes to its real height, and can turn around midway. */
+export function Disclosure({
+  title,
+  note,
+  children,
 }: {
-  accent: string;
-  intro?: string;
-  points: { text: string; cite: string }[];
-  sources?: string;
+  title: string;
+  note?: string;
+  children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const id = useId();
   return (
-    <div className="mt-12 border-t" style={{ borderColor: "rgba(11,26,43,0.10)" }}>
-      <button
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="flex items-center gap-2 py-4 w-full text-left"
-        style={{ color: "var(--ink)" }}
-      >
-        {open ? <ChevronDown className="w-4 h-4 flex-shrink-0" /> : <ChevronRight className="w-4 h-4 flex-shrink-0" />}
-        <span className="text-sm font-semibold uppercase tracking-wider">The Science</span>
-      </button>
-      <div hidden={!open} style={{ maxHeight: open ? "1600px" : "0px", opacity: open ? 1 : 0, overflow: "hidden", transition: "max-height 0.5s ease, opacity 0.4s ease" }}>
-        <div className="pb-8">
-          {intro && (
-            <p className="text-sm mb-4" style={{ color: "var(--ink-soft)", lineHeight: 1.7 }}>{intro}</p>
-          )}
-          <ul className="space-y-3">
-            {points.map((p, i) => (
-              <li key={i} className="flex items-start gap-2.5" style={{ listStyle: "none" }}>
-                <span className="flex-shrink-0 mt-2 rounded-full block" style={{ width: 5, height: 5, backgroundColor: accent }} />
-                <span className="text-sm" style={{ color: "var(--ink-soft)", lineHeight: 1.6 }}>
-                  {p.text} <span className="text-xs" style={{ color: "var(--ink-faint)" }}>({p.cite})</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          {sources && (
-            <p className="text-xs mt-5" style={{ color: "var(--ink-faint)" }}>{sources}</p>
-          )}
+    <section className={`disclosure ${open ? "is-open" : ""}`}>
+      <h2>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span>{title}</span>
+          {note && <small>{note}</small>}
+          <ChevronDown size={24} aria-hidden="true" />
+        </button>
+      </h2>
+      <div id={id} className="disclosure-body" inert={!open}>
+        <div>
+          <div className="disclosure-pad">{children}</div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 
-/** Helper: clamp. */
+export interface SciencePoint {
+  text: string;
+  cite: string;
+  /** Link to the paper itself, when it has a stable public page. */
+  url?: string;
+}
+
+export function Cite({ cite, url }: { cite: string; url?: string }) {
+  if (!url) return <cite>{cite}</cite>;
+  return (
+    <cite>
+      <a href={url} target="_blank" rel="noopener noreferrer">
+        {cite}
+        <ArrowUpRight size={14} aria-hidden="true" />
+      </a>
+    </cite>
+  );
+}
+
+/** Where the numbers come from. */
+export function Science({
+  intro,
+  points,
+  note,
+}: {
+  intro: string;
+  points: SciencePoint[];
+  note?: string;
+}) {
+  return (
+    <Disclosure
+      title="How do we know?"
+      note={`${points.length} ${points.length === 1 ? "finding" : "findings"}, with sources`}
+    >
+      <p className="science-intro">{intro}</p>
+      <ul className="science-points">
+        {points.map((point) => (
+          <li key={point.text}>
+            <p>{point.text}</p>
+            <Cite cite={point.cite} url={point.url} />
+          </li>
+        ))}
+      </ul>
+      {note && <p className="science-note">{note}</p>}
+    </Disclosure>
+  );
+}
+
 export const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
