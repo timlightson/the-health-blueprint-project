@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, ViewTransition, type RefObject } from "react";
 import Link from "next/link";
 import { useCoverMotion } from "@/components/home/CoverMotion";
 import { labVars } from "@/components/labs/labs-meta";
@@ -145,9 +145,11 @@ export default function GamesSection() {
           return (
             <li key={game.id}>
               <Link href={game.route} className="brain-card" style={labVars(theme)} data-game={game.id}>
-                <span className="brain-tile">
-                  <Art />
-                </span>
+                <ViewTransition name={`game-${game.id}`} share="morph" default="none">
+                  <span className="brain-tile">
+                    <Art />
+                  </span>
+                </ViewTransition>
                 <h3 className="brain-title">{game.title}</h3>
                 <p className="brain-tagline">{game.tagline}</p>
               </Link>

@@ -5,8 +5,18 @@ import { Smartphone, Sun } from "lucide-react";
 import { clamp, Facts, LabBanner, LabBody, LabShell, Panel, Science, Stage } from "@/components/labs/kit";
 import { useTrack } from "@/hooks/use-track";
 
-const zoneFor = (risk: number) =>
-  risk < 30 ? "Lower in this model" : risk < 60 ? "Middle of this model" : "Higher in this model";
+/**
+ * How blurry the picture gets, 0 to 1. Our own scale, for direction only, so it
+ * never reaches 0 and never appears as a number. No day outside removes the risk.
+ */
+const hazeFor = (balance: number) => 0.85 - 0.72 * balance;
+const trendFor = (haze: number) => (haze < 0.38 ? "lower" : haze < 0.68 ? "in the middle" : "higher");
+
+const TREND_NOTE: Record<string, string> = {
+  higher: "Not much daylight here. In studies of kids, less time outside goes with more nearsightedness.",
+  "in the middle": "More time outside nudges the trend down.",
+  lower: "Lots of daylight pushes the trend down. It never gets to zero, because genes count too.",
+};
 
 const CHART = ["E", "F P", "T O Z", "L P E D"];
 
@@ -15,25 +25,26 @@ export default function VisionLab() {
   const [balance, setBalance] = useState(0.28);
   const outdoor = +(balance * 4).toFixed(1);
   const near = +(12 - balance * 8).toFixed(1);
-  const risk = Math.round(clamp(25 + near * 5 - outdoor * 18, 0, 100));
-  const day = useTrack({ value: balance, min: 0, max: 1, step: 0.025, onChange: setBalance, text: `${outdoor} hours outside, ${near} hours of close-up work. Modeled risk ${risk} of 100` });
+  const haze = hazeFor(balance);
+  const trend = trendFor(haze);
+  const day = useTrack({ value: balance, min: 0, max: 1, step: 0.025, onChange: setBalance, text: `${outdoor} hours outside, ${near} hours of close-up work. Risk trend: ${trend}` });
 
   const [spot, setSpot] = useState(62);
   const [found, setFound] = useState(false);
   const blind = useTrack({ value: spot, min: 0, max: 100, step: 0.5, onChange: (n) => setSpot(clamp(n, 24, 95)), text: `${Math.round(spot)} percent across` });
 
   return (
-    <LabShell lab="vision" badge={{ text: `${risk} of 100` }}>
+    <LabShell lab="vision" badge={{ text: `${outdoor} h outside` }}>
       <LabBanner
         lab="vision"
         title="Why the board gets blurry"
         subtitle="Nearsightedness runs in families, but your days matter too. Kids who spend more time outside are less likely to become nearsighted. Move the sun and see the pattern."
-        value={1 - risk / 100}
-        reading={`Modeled risk ${risk} of 100`}
+        value={1 - haze}
+        reading={`Risk trend: ${trend}`}
       />
       <LabBody>
         <Stage className="sight">
-          <div className="sight-chart" aria-hidden="true" style={{ filter: `blur(${((risk / 100) * 9).toFixed(1)}px)` }}>
+          <div className="sight-chart" aria-hidden="true" style={{ filter: `blur(${(haze * 9).toFixed(1)}px)` }}>
             {CHART.map((row, i) => <span key={row} style={{ fontSize: `calc(var(--letter) * ${[1, 0.62, 0.42, 0.3][i]})` }}>{row}</span>)}
           </div>
           <div className="sight-day">
@@ -53,7 +64,7 @@ export default function VisionLab() {
                 <Sun size={30} fill="currentColor" aria-hidden="true" />
               </button>
             </div>
-            <p className="stage-note">{zoneFor(risk)}. It shows the direction of the trend, not your own odds.</p>
+            <p className="stage-note">{TREND_NOTE[trend]} This is the direction of the trend, not your own odds.</p>
           </div>
         </Stage>
 
@@ -98,7 +109,7 @@ export default function VisionLab() {
             { text: "Adding 40 minutes of outdoor time at school cut the rate of new nearsightedness over 3 years.", cite: "He et al., JAMA 2015", url: "https://pubmed.ncbi.nlm.nih.gov/26372583/" },
             { text: "About half the world is projected to be nearsighted by 2050.", cite: "Holden et al., Ophthalmology 2016", url: "https://pubmed.ncbi.nlm.nih.gov/26875007/" },
           ]}
-          note="The score here shows the direction of the trend. It is not a prediction about you."
+          note="The blur shows the direction of the trend, on a scale we made up. It is not a prediction about you."
         />
       </LabBody>
     </LabShell>

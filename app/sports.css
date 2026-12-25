@@ -13,7 +13,7 @@
   overflow: hidden;
   border-radius: var(--r-md);
   color: var(--lab-ink);
-  background: var(--lab-tile);
+  background: var(--lab-surface);
 }
 .sport-card:focus-visible {
   outline: 3px solid var(--lab-accent);

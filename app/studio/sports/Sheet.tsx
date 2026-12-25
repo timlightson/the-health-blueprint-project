@@ -9,12 +9,12 @@ const SIZE = 700;
 
 /** Render at double size and shrink, so spokes and nets stay clean. */
 async function still(id: string) {
-  const [{ renderStill }, { buildSport }, { SHADOW }] = await Promise.all([
+  const [{ renderStill }, { buildSport }, { COLORS }] = await Promise.all([
     import("@/components/three/still"),
     import("@/components/three/sports"),
     import("@/components/three/objects"),
   ]);
-  const big = await createImageBitmap(await renderStill(buildSport(id), SHADOW[SPORT_TONE[id]], SIZE * 2));
+  const big = await createImageBitmap(await renderStill(buildSport(id), COLORS[SPORT_TONE[id]], SIZE * 2));
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = SIZE;
   const ctx = canvas.getContext("2d")!;

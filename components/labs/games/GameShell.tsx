@@ -5,7 +5,9 @@ import { RotateCcw } from "lucide-react";
 import { Segments } from "@/components/labs/kit";
 import { SubHeader } from "@/components/labs/LabChrome";
 import { labVars } from "@/components/labs/labs-meta";
-import { type Difficulty, DIFFICULTIES, diffMeta } from "./core";
+import { type Difficulty, DIFFICULTIES, diffMeta, gameMeta } from "./core";
+import { COVERS } from "./covers";
+import GameHeader from "./GameHeader";
 
 export interface GameResult {
   headline: string;
@@ -21,20 +23,17 @@ export interface GameApi {
 
 /** Frame for the seven quick games: pick a sleep level, play, see how it went. */
 export default function GameShell({
-  title,
-  description,
-  researchNote,
+  id,
   children,
 }: {
-  title: string;
-  description: string;
-  researchNote: string;
+  id: string;
   children: (api: GameApi) => React.ReactNode;
 }) {
   const [difficulty, setDifficulty] = useState<Difficulty>("6hr");
   const [run, setRun] = useState(0);
   const [result, setResult] = useState<GameResult | null>(null);
   const level = diffMeta(difficulty);
+  const { title, researchNote } = gameMeta(id);
 
   const restart = (next = difficulty) => {
     setDifficulty(next);
@@ -43,13 +42,10 @@ export default function GameShell({
   };
 
   return (
-    <div className="lab" style={labVars("sleep")}>
+    <div className="lab" style={labVars(COVERS[id].theme)}>
       <SubHeader href="/labs/sleep#games" back="Sleep games" name={title} />
       <main id="main-content" tabIndex={-1} className="game-page">
-        <header>
-          <h1>{title}</h1>
-          <p>{description}</p>
-        </header>
+        <GameHeader id={id} />
         <div className="game-level">
           <Segments
             label="How much sleep did you get?"

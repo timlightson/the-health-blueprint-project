@@ -38,7 +38,7 @@
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: var(--r-md);
-  background: var(--lab-tile);
+  background: var(--lab-surface);
 }
 .brain-title {
   margin-top: 12px;

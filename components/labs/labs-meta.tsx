@@ -58,6 +58,9 @@ export const labVars = (id: LabId) => {
   const { tile, ink, deep, glow, accent } = LAB_THEMES[id];
   return {
     "--lab-tile": tile,
+    // The tile as a surface: lit from the upper left like the object on it, and
+    // a touch deeper toward the floor. Use it as a whole `background`.
+    "--lab-surface": `radial-gradient(130% 120% at 16% -14%, rgb(255 255 255 / 0.46), transparent 60%), linear-gradient(180deg, transparent 55%, color-mix(in oklab, ${ink} 7%, transparent)), ${tile}`,
     "--lab-ink": ink,
     "--lab-deep": deep,
     "--lab-glow": glow,

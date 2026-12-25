@@ -2,10 +2,9 @@
 
 import { useState, useRef, useEffect } from "react";
 import GameShell, { type GameApi } from "@/components/labs/games/GameShell";
-import { type Difficulty, gameMeta, randInt, shuffle, pick } from "@/components/labs/games/core";
+import { type Difficulty, randInt, shuffle, pick } from "@/components/labs/games/core";
 import { playSound } from "@/lib/sleep-sound";
 
-const META = gameMeta("spot");
 const TARGET = 5;
 const PALETTE = ["#DC2626", "#0D9488", "#D97706", "#2563EB", "#7C3AED", "#CA8A04", "#EA7317"];
 type ShapeType = "circle" | "square" | "triangle" | "diamond";
@@ -266,7 +265,7 @@ function SpotGame({ difficulty, finish }: GameApi) {
 
 export default function SpotPage() {
   return (
-    <GameShell title={META.title} description={META.description} researchNote={META.researchNote}>
+    <GameShell id="spot">
       {(api) => <SpotGame {...api} />}
     </GameShell>
   );

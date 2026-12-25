@@ -39,7 +39,7 @@
   font-size: 16px;
   font-weight: 620;
   font-variant-numeric: tabular-nums;
-  color: var(--lab-accent);
+  color: var(--lab-ink);
 }
 
 .banner {
@@ -58,7 +58,7 @@
   z-index: -1;
   inset: 0;
   border-radius: var(--r-xl);
-  background: var(--lab-tile);
+  background: var(--lab-surface);
 }
 .banner-words {
   padding: 56px 0 56px clamp(28px, 5vw, 76px);
@@ -175,7 +175,10 @@
   overflow: hidden;
   border-radius: var(--r-lg);
   color: #fff;
-  background: var(--lab-deep);
+  background:
+    radial-gradient(110% 80% at 50% -12%, color-mix(in oklab, var(--lab-glow) 17%, transparent), transparent 62%),
+    var(--lab-deep);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09);
 }
 .stage h2 {
   font-size: clamp(32px, 4vw, 50px);
@@ -213,6 +216,11 @@
 .button-glow {
   background: var(--lab-glow);
   color: var(--lab-deep);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+.button-clear {
+  background: rgb(255 255 255 / 0.5);
+  color: var(--lab-ink);
 }
 .button-tint {
   background: color-mix(in oklab, var(--lab-tile) 62%, #fff);
@@ -397,6 +405,9 @@ cite a svg {
   }
   .button-glow:hover {
     background: color-mix(in oklab, var(--lab-glow) 82%, #fff);
+  }
+  .button-clear:hover {
+    background: rgb(255 255 255 / 0.8);
   }
   .button-tint:hover {
     background: var(--lab-tile);

@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, Ref } from "react";
 
 // The neighborhood under the bedtime sky. Its lights go out one by one as the
 // night gets later, until the only one still on is yours.
@@ -65,6 +65,18 @@ const NEAR = street(1187, true);
 const outline = ({ x, w, h, roof }: House) =>
   `M${x.toFixed(1)} ${BASE + 20}V${(BASE - h).toFixed(1)}l${(w / 2).toFixed(1)} ${(-roof).toFixed(1)}l${(w / 2).toFixed(1)} ${roof.toFixed(1)}V${BASE + 20}Z`;
 
+/** One slope of every roof, along its outer edge. */
+const slopes = (houses: House[], side: "left" | "right") =>
+  houses
+    .map(({ x, w, h, roof }) => {
+      const peak = `${(x + w / 2).toFixed(1)} ${(BASE - h - roof - 4).toFixed(1)}`;
+      const eave = `${(side === "left" ? x - 2 : x + w + 2).toFixed(1)} ${(BASE - h - 3.5).toFixed(1)}`;
+      return `M${eave}L${peak}`;
+    })
+    .join("");
+
+const NEAR_HOUSES = [...NEAR.houses, YOURS];
+
 function Lights({ lights, step }: { lights: Light[]; step: number }) {
   return lights.map((light, i) => (
     <rect
@@ -80,15 +92,33 @@ function Lights({ lights, step }: { lights: Light[]; step: number }) {
   ));
 }
 
-export default function Skyline({ step }: { step: number }) {
+/** `moonlight` gets the two gradients that BedtimeSky slides under the moon. */
+export default function Skyline({ step, moonlight }: { step: number; moonlight: Ref<SVGDefsElement> }) {
   return (
     <svg
+      style={{ "--step": step } as CSSProperties}
       className="skyline"
       viewBox={`0 0 1440 ${BASE}`}
       preserveAspectRatio="xMidYMax slice"
       aria-hidden="true"
     >
-      <defs>
+      <defs ref={moonlight}>
+        {/* Zero is right under the moon. Houses to its right catch light on
+            their left slope, and the other way around. */}
+        <linearGradient id="lit-left" gradientUnits="userSpaceOnUse" x1="0" x2="1000" y1="0" y2="0" data-moonlight>
+          <stop stopColor="#ffe9bd" stopOpacity="0" />
+          <stop offset="0.07" stopColor="#ffe9bd" stopOpacity="0.85" />
+          <stop offset="1" stopColor="#cfd2ff" stopOpacity="0.12" />
+        </linearGradient>
+        <linearGradient id="lit-right" gradientUnits="userSpaceOnUse" x1="0" x2="-1000" y1="0" y2="0" data-moonlight>
+          <stop stopColor="#ffe9bd" stopOpacity="0" />
+          <stop offset="0.07" stopColor="#ffe9bd" stopOpacity="0.85" />
+          <stop offset="1" stopColor="#cfd2ff" stopOpacity="0.12" />
+        </linearGradient>
+        <linearGradient id="haze" x1="0" x2="0" y1="0" y2="1">
+          <stop stopColor="#6a63c0" stopOpacity="0" />
+          <stop offset="1" stopColor="#6a63c0" stopOpacity="0.8" />
+        </linearGradient>
         <radialGradient id="your-window">
           <stop stopColor="#ffd98a" stopOpacity="0.55" />
           <stop offset="1" stopColor="#ffd98a" stopOpacity="0" />
@@ -96,10 +126,16 @@ export default function Skyline({ step }: { step: number }) {
       </defs>
       <g className="skyline-far">
         <path d={FAR.houses.map(outline).join("")} />
+        <path className="skyline-lit" stroke="url(#lit-left)" d={slopes(FAR.houses, "left")} />
+        <path className="skyline-lit" stroke="url(#lit-right)" d={slopes(FAR.houses, "right")} />
         <Lights lights={FAR.lights} step={step} />
       </g>
+      {/* Night air, so the far street sits behind the near one. */}
+      <path className="skyline-haze" fill="url(#haze)" d={`M0 60H1440V${BASE}H0Z`} />
       <g className="skyline-near">
-        <path d={[...NEAR.houses, YOURS].map(outline).join("")} />
+        <path d={NEAR_HOUSES.map(outline).join("")} />
+        <path className="skyline-lit" stroke="url(#lit-left)" d={slopes(NEAR_HOUSES, "left")} />
+        <path className="skyline-lit" stroke="url(#lit-right)" d={slopes(NEAR_HOUSES, "right")} />
         <Lights lights={NEAR.lights} step={step} />
       </g>
       <g className="skyline-yours">

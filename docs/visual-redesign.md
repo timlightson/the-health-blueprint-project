@@ -5,6 +5,10 @@ This replaces the October design described further down.
 **Idea:** every lab has one 3D object, and that object is the instrument. The battery drains with your day, the bottle empties as you sweat, the lungs breathe at your pace.
 
 - **Objects:** real-time three.js models in `components/three/`. One shared WebGL renderer copies each view to its own 2D canvas. Stills in `public/images/labs/objects/` show first, and stay if WebGL is missing. Preview and re-export them at `/studio` (dev only).
+- **Light and finish:** `components/three/room.ts`. Each object reflects a studio painted its own tile color, lit warm from the upper left, and stands on a satin floor that shows a fading reflection. Tiles use `--lab-surface`, lit from the same side. A device that struggles drops reflections first, then sharpness.
+- **After changing an object or material:** re-export every still at `/studio` and `/studio/sports`, or the swap from still to live will show.
+- **Glass:** write only `backdrop-filter`. With the `-webkit-` version next to it, the build drops the standard one and Chrome gets no blur.
+- **No made-up scores for personal risk.** Vision shows a trend in words, never a number.
 - **Color:** one pastel tile, dark ink and accent per lab, in `LAB_THEMES` (`components/labs/labs-meta.tsx`).
 - **Type:** Google Sans Flex, one family, rounded axis for headings and numbers.
 - **CSS:** new layers are `system`, `objects`, `home`, `labs`, `pages`, `sports` and `games`. Unused rules were removed from `globals`, `editorial` and `lab-visuals`. They are in git history before this change.

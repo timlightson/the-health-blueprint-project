@@ -1,9 +1,11 @@
 import * as T from "three";
-import type { LabId } from "@/components/labs/labs-meta";
+import { LAB_THEMES, type LabId } from "@/components/labs/labs-meta";
 import {
+  bowed,
   builder,
   clamp01,
   clay,
+  cloth,
   glass,
   gloss,
   lathe,
@@ -19,6 +21,7 @@ import {
   vec,
   type LabObject,
 } from "./kit";
+import type { RoomColors } from "./room";
 
 // ─── The nine lab objects ────────────────────────────────────────────────────
 // Each is an instrument: `value` is the lab's own number and the object shows it
@@ -27,9 +30,8 @@ import {
 /** Everything the engine can show: the nine labs, plus the homepage moon. */
 export type ObjectId = LabId | "moon";
 
-/** Per-lab shadow and rim-light color, so nothing is ever lit in plain gray. */
-export const SHADOW: Record<ObjectId, { floor: string; rim: string }> = {
-  moon: { floor: "#0a0e2c", rim: "#a9b5ff" },
+/** Per-lab shadow and edge light, so nothing is ever lit in plain gray. */
+const LIGHT: Record<LabId, { floor: string; rim: string }> = {
   sleep: { floor: "#1d2456", rim: "#b9c4ff" },
   energy: { floor: "#6a3107", rim: "#fff0a6" },
   stress: { floor: "#6b1530", rim: "#ffd2c9" },
@@ -40,6 +42,14 @@ export const SHADOW: Record<ObjectId, { floor: string; rim: string }> = {
   caffeine: { floor: "#5b2c12", rim: "#ffe6bd" },
   vision: { floor: "#36490f", rim: "#f6ffc9" },
 };
+
+/** Everything a room needs to match the tile an object sits on. */
+export const COLORS = {
+  moon: { floor: "#0a0e2c", rim: "#a9b5ff", tile: "#5d62b8" },
+  ...Object.fromEntries(
+    Object.entries(LIGHT).map(([id, light]) => [id, { ...light, tile: LAB_THEMES[id as LabId].tile }]),
+  ),
+} as Record<ObjectId, RoomColors>;
 
 const tint = (material: T.Material & { color: T.Color }, from: T.Color, to: T.Color, t: number) =>
   material.color.copy(from).lerp(to, clamp01(t));
@@ -145,7 +155,7 @@ function sleep(): LabObject {
   const pillow = b.group();
   pillow.position.y = -1.02;
   pillow.rotation.y = -0.16;
-  b.add(geometry, clay("#f5f3ff", 0.72), pillow).receiveShadow = true;
+  b.add(geometry, cloth("#f1efff", "#ffffff"), pillow).receiveShadow = true;
   b.add(tube(seam, 0.026, true, 220), clay("#cdd3fb", 0.6), pillow);
 
   const moon = crescent();
@@ -254,6 +264,9 @@ function energy(): LabObject {
     gloss("#fff0a8", 0.25),
   );
   const off = new T.Color("#7d2a08");
+  // The lit cells spill onto the case around them.
+  const spill = new T.PointLight("#ffbf4a", 0, 1.7, 1.6);
+  battery.add(spill);
   const full = new T.Color("#ffe883");
   const low = new T.Color("#ff5a3c");
   const lit = new T.Color();
@@ -265,6 +278,9 @@ function energy(): LabObject {
       battery.rotation.set(0, -0.24 + Math.sin(time * 0.55) * 0.13, -0.13 + Math.sin(time * 0.42) * 0.025);
       battery.position.y = Math.sin(time * 0.85) * 0.03;
       lit.copy(low).lerp(full, smooth(0.16, 0.42, charge));
+      spill.color.copy(lit);
+      spill.intensity = charge * 1.5;
+      spill.position.set(0, -0.75 + charge * 0.75, 0.95);
       cells.forEach(({ cell, material }, i) => {
         const fill = clamp01(charge * 4 - i);
         tint(material, off, lit, fill);
@@ -492,8 +508,8 @@ function sound(): LabObject {
   const headset = b.group();
   headset.scale.setScalar(1.14);
   const shell = gloss("#8257f0", 0.24);
-  const cushion = matte("#33265f", 0.8);
-  const fabric = matte("#1d1540", 0.95);
+  const cushion = cloth("#33265f", "#8f7be0");
+  const fabric = cloth("#1d1540", "#5a48a8");
   const trim = metal("#efe9ff", 0.22);
 
   const arc = new T.Shape();
@@ -956,7 +972,8 @@ function vision(): LabObject {
       "catmullrom",
       0.55,
     ).getPoints(120);
-    return points.map((p) => new T.Vector2(p.x, p.y));
+    // A closed curve repeats its first point, which would pinch the bevel.
+    return points.slice(0, -1).map((p) => new T.Vector2(p.x, p.y));
   };
   const lens = glass("#c9ffd9", 0.3);
   for (const side of [-1, 1]) {
@@ -966,10 +983,10 @@ function vision(): LabObject {
     const outline = new T.Shape(loop(1.02));
     outline.holes.push(new T.Path(loop(0.83)));
     b.add(puffy(outline, 0.07, 0.055, 12), frame, eye);
-    const pane = b.add(new T.ShapeGeometry(new T.Shape(loop(0.86))), lens, eye);
+    const pane = b.add(bowed(new T.ShapeGeometry(new T.Shape(loop(0.86)), 24), 0.95), lens, eye);
     pane.castShadow = false;
-    const hinge = b.add(roundedBox(0.16, 0.17, 0.14, 0.05), frame, glasses);
-    hinge.position.set(side * 1.31, 0.33, -0.04);
+    const hinge = b.add(roundedBox(0.12, 0.17, 0.14, 0.05), frame, glasses);
+    hinge.position.set(side * 1.335, 0.33, -0.04);
     const temple = new T.CatmullRomCurve3([
       vec(side * 1.33, 0.33, -0.06),
       vec(side * 1.33, 0.32, -0.8),
@@ -980,7 +997,7 @@ function vision(): LabObject {
   }
   const bridge = b.add(
     taperedTube(
-      new T.CatmullRomCurve3([vec(-0.2, 0.12), vec(-0.08, 0.27), vec(0.08, 0.27), vec(0.2, 0.12)]),
+      new T.CatmullRomCurve3([vec(-0.14, 0.14), vec(-0.07, 0.27), vec(0.07, 0.27), vec(0.14, 0.14)]),
       () => 0.066,
       40,
       20,
@@ -1020,3 +1037,14 @@ const MAKERS: Record<ObjectId, () => LabObject> = {
 };
 
 export const buildObject = (id: ObjectId) => MAKERS[id]();
+
+/** The lowest point an object reaches, empty, resting or full. */
+export function lowestPoint(object: LabObject) {
+  const box = new T.Box3();
+  const still = { time: 0, dt: 0, hover: 0, press: 0, x: 0, y: 0, speed: 0 };
+  const lows = [0, 1, object.rest].map((value) => {
+    object.update({ ...still, value });
+    return box.setFromObject(object.root, true).min.y;
+  });
+  return Math.min(...lows);
+}

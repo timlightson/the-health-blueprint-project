@@ -2,10 +2,9 @@
 
 import { useState, useRef, useCallback, useEffect } from "react";
 import GameShell, { type GameApi } from "@/components/labs/games/GameShell";
-import { type Difficulty, gameMeta } from "@/components/labs/games/core";
+import { type Difficulty } from "@/components/labs/games/core";
 import { playSound } from "@/lib/sleep-sound";
 
-const META = gameMeta("memory");
 
 const PADS = ["#0D9488", "#D97706", "#C2410C", "#0F766E", "#92400E", "var(--lab-ink)"];
 
@@ -125,7 +124,7 @@ function MemoryGame({ difficulty, finish }: GameApi) {
 
 export default function MemoryPage() {
   return (
-    <GameShell title={META.title} description={META.description} researchNote={META.researchNote}>
+    <GameShell id="memory">
       {(api) => <MemoryGame {...api} />}
     </GameShell>
   );

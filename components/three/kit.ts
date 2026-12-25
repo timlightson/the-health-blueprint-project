@@ -35,46 +35,140 @@ export const smooth = (a: number, b: number, n: number) => {
 
 // ─── Materials ───────────────────────────────────────────────────────────────
 
+// Real surfaces are never perfectly even. Smooth noise, fixed to the object,
+// nudges the roughness and bends the lacquer a hair, so highlights look found
+// instead of computed.
+const NOISE = /* glsl */ `
+  float speck(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    return fract((p.x + p.y) * p.z);
+  }
+  float drift(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(speck(i), speck(i + vec3(1, 0, 0)), f.x), mix(speck(i + vec3(0, 1, 0)), speck(i + vec3(1, 1, 0)), f.x), f.y),
+      mix(mix(speck(i + vec3(0, 0, 1)), speck(i + vec3(1, 0, 1)), f.x), mix(speck(i + vec3(0, 1, 1)), speck(i + vec3(1, 1, 1)), f.x), f.y),
+      f.z);
+  }
+`;
+
+// At an outline, a normal can tip just past sideways and the lacquer turns black.
+// Tip it back until it faces the camera again.
+const FACE_CAMERA = (name: string) => `
+        {
+          vec3 toEye = normalize(vViewPosition);
+          float past = 0.04 - dot(${name}, toEye);
+          if (past > 0.0) ${name} = normalize(${name} + toEye * past);
+        }`;
+
+/** `wear` varies the roughness. `ripple` bends the clear coat's reflections. */
+function worn<M extends T.MeshStandardMaterial>(material: M, wear: number, ripple = 0): M {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vSpot;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSpot = position;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\nvarying vec3 vSpot;\n${NOISE}`)
+      .replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+        float worn = drift(vSpot * 2.7) * 0.65 + drift(vSpot * 9.0 + 4.0) * 0.35;
+        roughnessFactor = clamp(roughnessFactor + (worn - 0.5) * ${wear.toFixed(3)}, 0.03, 1.0);`,
+      );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <clearcoat_normal_fragment_begin>",
+      ripple
+        ? `${FACE_CAMERA("normal")}
+        #include <clearcoat_normal_fragment_begin>
+        clearcoatNormal = normalize(clearcoatNormal + ${ripple.toFixed(3)} * (vec3(drift(vSpot * 6.0), drift(vSpot * 6.0 + 17.0), 0.5) - 0.5));
+        ${FACE_CAMERA("clearcoatNormal")}`
+        : `${FACE_CAMERA("normal")}
+        #include <clearcoat_normal_fragment_begin>`,
+    );
+  };
+  material.customProgramCacheKey = () => `worn ${wear} ${ripple}`;
+  return material;
+}
+
 /** Soft-touch molded plastic: the house material. */
 export const clay = (color: string, roughness = 0.42) =>
-  new T.MeshPhysicalMaterial({
-    color,
-    roughness,
-    metalness: 0,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.35,
-  });
+  worn(
+    new T.MeshPhysicalMaterial({
+      color,
+      roughness,
+      metalness: 0,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.24,
+    }),
+    0.16,
+    0.05,
+  );
 
 /** Glazed ceramic or lacquer, with a tight highlight. */
 export const gloss = (color: string, roughness = 0.2) =>
+  worn(
+    new T.MeshPhysicalMaterial({
+      color,
+      roughness: roughness + 0.12,
+      metalness: 0,
+      clearcoat: 1,
+      clearcoatRoughness: 0.045,
+    }),
+    0.1,
+    0.07,
+  );
+
+/** Matte rubber. */
+export const matte = (color: string, roughness = 0.85) =>
+  worn(new T.MeshStandardMaterial({ color, roughness, metalness: 0 }), 0.12);
+
+/** Woven cloth: no shine head on, a soft glow along the edges. */
+export const cloth = (color: string, glow: string) =>
   new T.MeshPhysicalMaterial({
     color,
-    roughness,
+    roughness: 0.92,
     metalness: 0,
-    clearcoat: 1,
-    clearcoatRoughness: 0.08,
+    sheen: 1,
+    sheenRoughness: 0.45,
+    sheenColor: new T.Color(glow),
   });
 
-/** Matte fabric or rubber. */
-export const matte = (color: string, roughness = 0.85) =>
-  new T.MeshStandardMaterial({ color, roughness, metalness: 0 });
-
 export const metal = (color: string, roughness = 0.24) =>
-  new T.MeshStandardMaterial({ color, roughness, metalness: 0.95 });
+  worn(new T.MeshStandardMaterial({ color, roughness, metalness: 1, envMapIntensity: 1.25 }), 0.12);
 
-/** Clear shell. Cheap on purpose: no transmission pass, just reflections. */
-export const glass = (color: string, opacity = 0.22) =>
-  new T.MeshPhysicalMaterial({
+/**
+ * Clear shell. Cheap on purpose: no transmission pass. Like real glass, it is
+ * nearly invisible face on, reflects more at an angle, and keeps its highlights
+ * at full strength however clear it is.
+ */
+export const glass = (color: string, opacity = 0.22) => {
+  const material = new T.MeshPhysicalMaterial({
     color,
-    roughness: 0.04,
+    roughness: 0.03,
     metalness: 0,
-    clearcoat: 1,
-    clearcoatRoughness: 0.03,
-    envMapIntensity: 1.7,
+    envMapIntensity: 1.5,
     transparent: true,
     opacity,
     depthWrite: false,
   });
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `float facing = saturate(dot(normal, normalize(vViewPosition)));
+      float grazing = pow(1.0 - facing, 4.0);
+      vec3 shine = totalSpecular * (1.0 + grazing);
+      float body = mix(diffuseColor.a, min(1.0, diffuseColor.a + 0.3), grazing);
+      float cover = saturate(max(shine.r, max(shine.g, shine.b)));
+      float alpha = body + (1.0 - body) * cover;
+      gl_FragColor = vec4((totalDiffuse * body + shine) / max(alpha, 0.001), alpha);`,
+    );
+  };
+  material.customProgramCacheKey = () => "clear glass";
+  return material;
+};
 
 // ─── Geometry ────────────────────────────────────────────────────────────────
 
@@ -153,6 +247,18 @@ export function puffy(
     steps: 1,
   });
   geometry.translate(0, 0, -depth / 2);
+  return geometry;
+}
+
+/** Bow a flat pane's shading like a real lens, so reflections slide across it. */
+export function bowed(geometry: T.BufferGeometry, curve = 0.5) {
+  const at = geometry.getAttribute("position");
+  const normal = geometry.getAttribute("normal");
+  const n = new T.Vector3();
+  for (let i = 0; i < at.count; i++) {
+    n.set(at.getX(i) * curve, at.getY(i) * curve, 1).normalize();
+    normal.setXYZ(i, n.x, n.y, n.z);
+  }
   return geometry;
 }
 

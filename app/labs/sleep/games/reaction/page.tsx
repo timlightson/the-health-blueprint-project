@@ -2,10 +2,9 @@
 
 import { useState, useRef, useEffect } from "react";
 import GameShell, { type GameApi } from "@/components/labs/games/GameShell";
-import { type Difficulty, gameMeta } from "@/components/labs/games/core";
+import { type Difficulty } from "@/components/labs/games/core";
 import { playSound } from "@/lib/sleep-sound";
 
-const META = gameMeta("reaction");
 
 const CFG: Record<Difficulty, { rounds: number; min: number; max: number; fake: boolean }> = {
   "9hr": { rounds: 3, min: 1500, max: 3400, fake: false },
@@ -139,7 +138,7 @@ function ReactionGame({ difficulty, finish }: GameApi) {
 
 export default function ReactionPage() {
   return (
-    <GameShell title={META.title} description={META.description} researchNote={META.researchNote}>
+    <GameShell id="reaction">
       {(api) => <ReactionGame {...api} />}
     </GameShell>
   );

@@ -58,6 +58,9 @@ export default function BedtimeSky() {
   const moon = useRef<HTMLDivElement>(null);
   const dusk = useRef<HTMLDivElement>(null);
   const deep = useRef<HTMLDivElement>(null);
+  const moonlight = useRef<SVGDefsElement>(null);
+  /** Turns the moon's place on the arc into a place along the drawn street. */
+  const street = useRef({ start: 0, span: 0 });
   const position = useRef(new Spring(START / STEPS, 0.42, 0.84));
   const frame = useRef(0);
   const drag = useRef<{ grab: number; trail: { u: number; t: number }[] } | null>(null);
@@ -70,7 +73,28 @@ export default function BedtimeSky() {
     moon.current?.style.setProperty("--u", u.toFixed(4));
     if (dusk.current) dusk.current.style.opacity = String(1 - ease(0, 0.5, u));
     if (deep.current) deep.current.style.opacity = String(ease(0.42, 1, u));
+    const under = (street.current.start + street.current.span * u).toFixed(1);
+    moonlight.current
+      ?.querySelectorAll("[data-moonlight]")
+      .forEach((light) => light.setAttribute("gradientTransform", `translate(${under} 0)`));
   }, []);
+
+  useEffect(() => {
+    const drawing = moonlight.current?.ownerSVGElement;
+    const sky = stage.current;
+    if (!drawing || !sky) return;
+    const measure = new ResizeObserver(() => {
+      const ground = drawing.getBoundingClientRect();
+      const arc = sky.getBoundingClientRect();
+      const scale = Math.max(ground.width / 1440, ground.height / 240) || 1;
+      const toStreet = (x: number) => (x - ground.left - ground.width / 2) / scale + 720;
+      const start = toStreet(arc.left + arc.width * EDGE);
+      street.current = { start, span: toStreet(arc.left + arc.width * (1 - EDGE)) - start };
+      paint();
+    });
+    measure.observe(drawing);
+    return () => measure.disconnect();
+  }, [paint]);
 
   const run = useCallback(() => {
     cancelAnimationFrame(frame.current);
@@ -179,7 +203,7 @@ export default function BedtimeSky() {
       <div className="sky-stars" aria-hidden="true" />
       <div className="sky-stars sky-stars-late" aria-hidden="true" />
 
-      <Skyline step={step} />
+      <Skyline step={step} moonlight={moonlight} />
       <MotionToggle className="on-dark" />
 
       <div className="sky-copy">

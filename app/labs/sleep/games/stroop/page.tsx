@@ -2,10 +2,9 @@
 
 import { useState, useRef, useEffect } from "react";
 import GameShell, { type GameApi } from "@/components/labs/games/GameShell";
-import { type Difficulty, gameMeta, pick } from "@/components/labs/games/core";
+import { type Difficulty, pick } from "@/components/labs/games/core";
 import { playSound } from "@/lib/sleep-sound";
 
-const META = gameMeta("stroop");
 const TRIALS = 15;
 
 interface Col {
@@ -204,7 +203,7 @@ function StroopGame({ difficulty, finish }: GameApi) {
 
 export default function StroopPage() {
   return (
-    <GameShell title={META.title} description={META.description} researchNote={META.researchNote}>
+    <GameShell id="stroop">
       {(api) => <StroopGame {...api} />}
     </GameShell>
   );

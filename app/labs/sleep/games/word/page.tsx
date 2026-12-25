@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { SubHeader } from "@/components/labs/LabChrome";
+import GameHeader from "@/components/labs/games/GameHeader";
 import { labVars } from "@/components/labs/labs-meta";
 import { Lightbulb, RotateCcw } from "lucide-react";
 import { WORD_STRANDS_PUZZLES } from "@/lib/word-strands-puzzles";
@@ -245,10 +246,12 @@ function StrandsGame({ dateKey }: { dateKey: string }) {
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
       if (g.dragged && selRef.current.length >= 2) doSubmit();
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
   };
 
   const useHint = () => {
@@ -318,13 +321,10 @@ function StrandsGame({ dateKey }: { dateKey: string }) {
 
       {/* Theme clue banner */}
       <div
-        className="rounded text-center mb-5"
-        style={{ backgroundColor: "#DBEAFE", border: "1px solid #BFDBFE", padding: "10px 14px" }}
+        className="word-theme"
       >
-        <p className="text-xs font-semibold uppercase tracking-wider mb-0.5" style={{ color: "#3B82F6" }}>
-          Today&apos;s theme
-        </p>
-        <p className="text-base font-bold" style={{ color: "var(--lab-ink)" }}>{puzzle.themeClue}</p>
+        <p>Today&apos;s theme</p>
+        <strong>{puzzle.themeClue}</strong>
       </div>
 
       {/* Grid */}
@@ -573,13 +573,10 @@ export default function WordStrandsPage() {
   }, []);
 
   return (
-    <div className="lab" style={labVars("sleep")}>
+    <div className="lab" style={labVars("hydration")}>
       <SubHeader href="/labs/sleep#games" back="Sleep games" name="Word Strands" />
       <main id="main-content" tabIndex={-1} className="game-page is-word">
-        <header>
-          <h1>Word Strands</h1>
-          <p>Find the theme words. Use every letter. One puzzle a day.</p>
-        </header>
+        <GameHeader id="word" />
         {mounted && dateKey && <StrandsGame key={dateKey} dateKey={dateKey} />}
       </main>
     </div>

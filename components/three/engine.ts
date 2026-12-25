@@ -1,6 +1,7 @@
 import * as T from "three";
 import type { LabObject } from "./kit";
-import { buildObject, SHADOW, type ObjectId } from "./objects";
+import { buildObject, COLORS, lowestPoint, type ObjectId } from "./objects";
+import { buildRoom, Mirror, paintRoom, raiseFloor, type Room } from "./room";
 import { Spring } from "./spring";
 
 // ─── The studio ──────────────────────────────────────────────────────────────
@@ -13,7 +14,7 @@ import { Spring } from "./spring";
 export const FRAME = 3.7;
 export const DISTANCE = 15;
 export const EYE = new T.Vector3(0.34, 0.27, 1).normalize().multiplyScalar(DISTANCE);
-const QUALITY = [2, 1.5, 1.25, 1];
+const QUALITY = [2, 1.5, 1.25, 1, 0.8];
 
 export interface ViewOptions {
   canvas: HTMLCanvasElement;
@@ -30,9 +31,11 @@ export interface ViewOptions {
 
 interface Bundle {
   id: ObjectId;
-  scene: T.Scene;
+  room: Room;
   tilt: T.Group;
   object: LabObject;
+  /** Its shaders are built, so drawing it will not stall the page. */
+  ready: boolean;
 }
 
 export class View {
@@ -207,7 +210,9 @@ export function setUpRenderer(gl: T.WebGLRenderer) {
 class Studio {
   quality = QUALITY[0];
   private gl: T.WebGLRenderer;
-  private environment: T.Texture;
+  private painter: T.PMREMGenerator;
+  private rooms = new Map<ObjectId, T.Texture>();
+  private mirror = new Mirror();
   private views = new Set<View>();
   private shelf: Bundle[] = [];
   private frame = 0;
@@ -215,6 +220,11 @@ class Studio {
   private width = 0;
   private height = 0;
   private slow = 0;
+  private smooth = 0;
+  /** The quality to go back to if lowering it turns out not to help. */
+  private before: number | null = null;
+  private capped = false;
+  private reflect = true;
   private lostContext = false;
 
   constructor() {
@@ -222,7 +232,7 @@ class Studio {
     this.gl = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
     setUpRenderer(this.gl);
     this.gl.setScissorTest(true);
-    this.environment = softboxes(this.gl);
+    this.painter = new T.PMREMGenerator(this.gl);
     canvas.addEventListener("webglcontextlost", (event) => {
       event.preventDefault();
       this.lostContext = true;
@@ -230,8 +240,12 @@ class Studio {
     });
     canvas.addEventListener("webglcontextrestored", () => {
       this.lostContext = false;
-      this.environment = softboxes(this.gl);
-      this.views.forEach((view) => (view.bundle.scene.environment = this.environment));
+      this.rooms.clear();
+      this.shelf.splice(0).forEach(dismantle);
+      this.views.forEach(({ bundle }) => {
+        bundle.room.scene.environment = this.roomFor(bundle.id);
+        bundle.ready = true;
+      });
       this.wake();
     });
     document.addEventListener("visibilitychange", () => this.wake());
@@ -240,11 +254,35 @@ class Studio {
   open(options: ViewOptions) {
     const kept = this.shelf.findIndex((bundle) => bundle.id === options.id);
     const bundle =
-      kept >= 0 ? this.shelf.splice(kept, 1)[0] : stage(options.id, this.environment);
+      kept >= 0 ? this.shelf.splice(kept, 1)[0] : stage(options.id, this.roomFor(options.id));
     const view = new View(this, options, bundle);
     this.views.add(view);
+    if (!bundle.ready) this.warm(bundle, view.camera);
     this.wake();
     return view;
+  }
+
+  /** Each lab's reflections are painted once, the first time it appears. */
+  private roomFor(id: ObjectId) {
+    let room = this.rooms.get(id);
+    if (!room) {
+      room = paintRoom(this.painter, COLORS[id].tile);
+      this.rooms.set(id, room);
+    }
+    return room;
+  }
+
+  /** The still image stays up while the browser builds shaders off to the side. */
+  private warm(bundle: Bundle, camera: T.Camera) {
+    Promise.all([
+      this.gl.compileAsync(bundle.room.scene, camera),
+      this.mirror.warm(this.gl, bundle.room, camera),
+    ])
+      .catch(() => {})
+      .then(() => {
+        bundle.ready = true;
+        this.wake();
+      });
   }
 
   /** Scenes go back on a shelf, so scrolling back to a card is instant. */
@@ -276,13 +314,17 @@ class Studio {
     const dt = Math.min(elapsed / 1000, 0.1);
     let moving = false;
     for (const view of this.views) {
-      if (!view.width || !view.height) continue;
+      if (!view.width || !view.height || !view.bundle.ready) continue;
       if (view.still && !view.busy && !view.dirty) continue;
       this.fit(view.width, view.height);
       view.advance(dt);
+      const { room } = view.bundle;
+      // Reflections are the first thing a struggling device gives up.
+      if (room.sheen) room.sheen.visible = this.reflect;
+      if (room.sheen?.visible) this.mirror.paint(this.gl, room, view.camera, view.width, view.height);
       this.gl.setViewport(0, 0, view.width, view.height);
       this.gl.setScissor(0, 0, view.width, view.height);
-      this.gl.render(view.bundle.scene, view.camera);
+      this.gl.render(room.scene, view.camera);
       view.present(this.gl.domElement, this.height);
       if (!view.still || view.busy) moving = true;
     }
@@ -291,15 +333,35 @@ class Studio {
     else this.last = 0;
   }
 
-  /** Drop resolution for good if this device cannot hold a smooth rate. */
+  /**
+   * Drop resolution if this device cannot hold a smooth rate. If that changes
+   * nothing, the rate is capped by a battery saver, so put it back and stop.
+   */
   private watch(elapsed: number) {
-    if (elapsed > 100) return;
-    this.slow = elapsed > 26 ? this.slow + 1 : Math.max(0, this.slow - 0.5);
+    if (this.capped || elapsed > 100) return;
+    if (elapsed > 26) {
+      this.slow += 1;
+      this.smooth = 0;
+    } else {
+      this.slow = Math.max(0, this.slow - 0.5);
+      this.smooth += 1;
+      if (this.smooth > 60) this.before = null;
+    }
     if (this.slow < 24) return;
     this.slow = 0;
-    const next = QUALITY[QUALITY.indexOf(this.quality) + 1];
-    if (!next) return;
-    this.quality = next;
+    if (this.before) {
+      this.quality = this.before;
+      this.capped = true;
+      this.reflect = this.quality === QUALITY[0];
+    } else {
+      // Start from what the screen really shows, so the first drop counts.
+      const now = Math.min(window.devicePixelRatio || 1, this.quality);
+      const next = QUALITY.find((level) => level < now);
+      if (!next) return;
+      this.reflect = false;
+      this.before = this.quality;
+      this.quality = next;
+    }
     this.views.forEach((view) => view.resize());
   }
 
@@ -311,96 +373,17 @@ class Studio {
   }
 }
 
-/** A photographer's setup: big overhead box, two strips, warm floor bounce. */
-export function softboxes(gl: T.WebGLRenderer) {
-  const room = new T.Scene();
-  const panel = (
-    color: string,
-    intensity: number,
-    size: [number, number],
-    at: [number, number, number],
-  ) => {
-    const material = new T.MeshBasicMaterial({ color, side: T.DoubleSide });
-    material.color.multiplyScalar(intensity);
-    const mesh = new T.Mesh(new T.PlaneGeometry(...size), material);
-    mesh.position.set(...at);
-    mesh.lookAt(0, 0, 0);
-    room.add(mesh);
-  };
-  const shell = new T.Mesh(
-    new T.SphereGeometry(20, 32, 16),
-    new T.MeshBasicMaterial({ color: "#8d94a6", side: T.BackSide }),
-  );
-  room.add(shell);
-  panel("#ffffff", 9.5, [9, 7], [-3, 9, 5]);
-  panel("#ffffff", 8, [2.2, 9], [-10, 2, 3]);
-  panel("#e6edff", 5.5, [2.4, 9], [10, 2.5, 1]);
-  panel("#ffeeda", 2.4, [16, 10], [0, -8, 4]);
-  panel("#ffffff", 3.2, [6, 2], [2, 4, 11]);
-  const generator = new T.PMREMGenerator(gl);
-  const texture = generator.fromScene(room, 0.035).texture;
-  generator.dispose();
-  room.traverse((node) => {
-    if (node instanceof T.Mesh) {
-      node.geometry.dispose();
-      (node.material as T.Material).dispose();
-    }
-  });
-  return texture;
-}
-
-/** Key light with a soft shadow, a colored rim light, and a floor to stand on. */
-export function lightScene(
-  environment: T.Texture,
-  colors: { floor: string; rim: string },
-  grounded = true,
-) {
-  const scene = new T.Scene();
-  scene.environment = environment;
-  scene.environmentIntensity = 0.66;
-
-  const key = new T.DirectionalLight("#fff4e6", 3.05);
-  key.position.set(-2.6, 8, 3.9);
-  key.castShadow = true;
-  key.shadow.mapSize.set(768, 768);
-  key.shadow.radius = 9;
-  key.shadow.blurSamples = 16;
-  key.shadow.bias = -0.0006;
-  const { camera } = key.shadow;
-  camera.left = camera.bottom = -4;
-  camera.right = camera.top = 4;
-  camera.near = 2;
-  camera.far = 18;
-  scene.add(key);
-
-  const rim = new T.DirectionalLight(colors.rim, 2.1);
-  rim.position.set(4, 2.4, -3.5);
-  scene.add(rim);
-
-  if (!grounded) return scene;
-
-  // Kept inside the shadow camera, whose blurred edge would show as a line.
-  const floor = new T.Mesh(
-    new T.CircleGeometry(3.1, 64),
-    new T.ShadowMaterial({ color: colors.floor, opacity: 0.3 }),
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -1.42;
-  floor.receiveShadow = true;
-  scene.add(floor);
-  return scene;
-}
-
 function stage(id: ObjectId, environment: T.Texture): Bundle {
-  const scene = lightScene(environment, SHADOW[id], id !== "moon");
+  const room = buildRoom(environment, COLORS[id], EYE, id !== "moon");
   const tilt = new T.Group();
-  scene.add(tilt);
+  room.stand.add(tilt);
   const object = buildObject(id);
   tilt.add(object.root);
-  return { id, scene, tilt, object };
+  raiseFloor(room, lowestPoint(object));
+  return { id, room, tilt, object, ready: false };
 }
 
-function dismantle({ scene }: Bundle) {
+function dismantle({ room: { scene } }: Bundle) {
   scene.traverse((node) => {
     if (node instanceof T.DirectionalLight) node.shadow.dispose();
     if (!(node instanceof T.Mesh)) return;
